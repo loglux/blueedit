@@ -73,7 +73,8 @@ Installing again over it (a newer version) keeps the choices made last time (Inn
 PATH takes the folder out of PATH. **Tools → Command be in any console** in the editor changes the same PATH entry, so
 the two agree.
 
-Uninstalling removes the program, PATH entry, shortcuts and registry keys, and asks whether to remove what the editor
+Uninstalling removes the program, PATH entry, shortcuts, registry keys and the Windows Terminal profile the editor
+wrote ([editing.md](editing.md#the-windows-terminal-profile-terminalprofilecs)), and asks whether to remove what the editor
 downloaded too (`%LOCALAPPDATA%\BlueEdit`: checkers, models, code tools; **No** is the default, also when silent —
 models are gigabytes, slow to fetch again). Settings and the user dictionary (`%APPDATA%\blueedit`) stay.
 

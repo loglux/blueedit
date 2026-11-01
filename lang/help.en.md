@@ -163,7 +163,7 @@ View > Theme       | DOS blue, dark or light; single colours are set in the sett
 View > Clock       | The time at the right of the menu bar; again: the date and the time; again: off (remembered, setting clock)
 showTiming         | For developers, in settings.json: the status line shows how long the last key took to reach the screen
 Interface language | Setting uiLanguage: auto, en or ru (menus, messages). Alt+Ф and Alt+A open the same menu, whatever the keyboard layout
-Tools > Terminal font | Own Windows Terminal profile with the font, or a how-to
+Tools > Terminal tab and font | BlueEdit's own Windows Terminal profile: a new tab from the terminal's ˅ menu, with the font and colours. Added at the first start there, seen after restarting the terminal; or a how-to
 Tools > Command be | Puts the editor's folder in your PATH (or takes it out): "be" then starts it in any new console
 
 # Other programs

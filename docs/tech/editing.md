@@ -132,6 +132,67 @@ it shows the `ln -s` into `~/.local/bin`).
   Windows Terminal started afterwards read the new PATH; consoles already open keep their own (the status line says
   so). Not offered on the welcome: it changes the system for every program, so it stays a choice in the menu.
 
+## The Windows Terminal profile (`TerminalProfile.cs`)
+
+Made on 2 October 2026 for one reason: a console program cannot set its font, the terminal does, and a profile is
+where the terminal keeps one. The entry in the new tab menu came with it unplanned, and turned out to be worth having:
+the editor opens like a shell, in a tab with its own icon, font and colours.
+
+**How it gets there.** Windows Terminal reads *JSON fragment extensions*
+([Microsoft's page](https://learn.microsoft.com/en-us/windows/terminal/json-fragment-extensions)), any `.json` in
+`Fragments\{app-name}\` under `%LOCALAPPDATA%\Microsoft\Windows Terminal` (this user) or
+`C:\ProgramData\Microsoft\Windows Terminal` (all users). A program adds a profile by writing a file there, without
+touching the user's settings. Ours is `Fragments\blueedit\blueedit.json`, from `TerminalProfile.Build`:
+
+```json
+{
+  "profiles": [ {
+    "name": "BlueEdit",
+    "commandline": "C:\\path\\to\\be.exe",
+    "startingDirectory": "%USERPROFILE%",
+    "icon": "✏️",
+    "font": { "face": "Cascadia Mono", "size": 12 },
+    "colorScheme": "BlueEdit dos-blue",
+    "padding": "2"
+  } ],
+  "schemes": [ { "name": "BlueEdit dos-blue", "background": "#0000AA", "foreground": "#AAAAAA" } ]
+}
+```
+
+(The real scheme also lists the 16 console colours.) Any console program can do the same by writing such a file.
+
+**When it is written.** `SyncTerminalProfile`, at every start, when `fontSetup` is `auto` (the default) and `WT_SESSION`
+is set, so only inside Windows Terminal. The installer does not write it, so an installed editor has no entry until it
+has been started in the terminal once. The file is rewritten only when it differs: a moved `be.exe`, a new font or
+theme reach it at the next start inside the terminal. Started elsewhere, `be.exe` leaves it alone.
+
+**Measured** in Windows Sandbox, portable Windows Terminal 1.25.2733 (31 October 2026):
+
+| Step | Result |
+|---|---|
+| first start in the terminal, the ˅ menu of that window | file written, status line says so, **no entry** in the menu |
+| the terminal closed and opened again | the entry is there, with the pencil |
+| Ctrl+Shift+4, the entry being fourth | a new tab with the editor, no file open, in the profile's colours |
+| Ctrl+Q in that tab | the tab closes (the terminal's other tab stays) |
+| `wt -p BlueEdit C:\be\be.exe C:\be\note.md` | the given command runs with the profile's icon and colours; Microsoft's page on the command line does not say so |
+| `wt -p BlueEdit C:\be\be.exe here.md` from `C:\work` | an empty new `here.md`: the start is the profile's home folder |
+| the same with `-d .` | the file from `C:\work` |
+| `settings.json` of the terminal after that restart | the terminal itself added `guid`, `hidden`, `name`, `source: "blueedit"` |
+| `be.exe` gone, the fragment left | the entry stays; choosing it shows "error 0x80070002 … cannot find the file" in the tab |
+| the fragment deleted, the terminal restarted | the entry is gone; the terminal's note in its `settings.json` stays |
+
+Microsoft's page does not say when fragments are read; the restart above is measured. Not checked: the Microsoft Store
+build (the entry and Settings → Extensions with a switch for it were seen on a Store-installed terminal on the
+development computer, the switch not tried), `C:\ProgramData`.
+
+**Its menu item** was Terminal font until the tab was noticed; on Windows it is now Terminal tab and font, with √ while
+the file exists.
+
+**Removing means removed.** Up to 0.4.8 **Remove** in that item deleted the file and left `fontSetup` at
+`auto`, so the next start in the terminal wrote it again. It now also saves `hint`; the way back is what that hint
+explains. The uninstaller deletes the folder, or the menu keeps an entry showing the error above; another copy of the
+editor (a zip) writes it again when it next starts in the terminal.
+
 ## The first start (`Welcome` in `App.Settings.cs`)
 
 A new user opens a console editor and sees an empty page: the key bar names F1 and F9, but nothing says that

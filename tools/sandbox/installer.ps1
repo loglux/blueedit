@@ -105,6 +105,10 @@ Check 'PATH no longer has it' (-not ((UserPath) -split ';' -contains $app))
 Check 'the formula pictures module gone, not chosen' (-not (Test-Path "$app\mathimages"))
 
 "`n== silent uninstall"
+# as the editor leaves it after a start in Windows Terminal, which this machine has none of
+$fragment = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\blueedit'
+New-Item -ItemType Directory $fragment -Force | Out-Null
+'{ "profiles": [] }' | Set-Content (Join-Path $fragment 'blueedit.json') -Encoding ascii
 $p = Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -PassThru -Wait
 # the uninstaller runs a copy of itself from %TEMP% and returns at once: wait for the folder to go
 $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -115,6 +119,7 @@ Check 'App Paths gone' (-not (Test-Path 'HKCU:\Software\Microsoft\Windows\Curren
 Check '"Open with BlueEdit" gone' (-not (Test-Path 'HKCU:\Software\Classes\*\shell\BlueEdit'))
 Check 'the Open with entry gone' (-not (Test-Path 'HKCU:\Software\Classes\Applications\be.exe'))
 Check 'Start menu shortcut gone' (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\BlueEdit.lnk"))
+Check 'the Windows Terminal profile gone' (-not (Test-Path $fragment))
 Check 'what was downloaded stays (silent: the question answers no)' ([bool](Get-ChildItem (Join-Path $env:LOCALAPPDATA 'BlueEdit\harper') -Recurse -Filter 'harper-ls*.exe' -ErrorAction SilentlyContinue))
 
 "`n== the whole install in Russian, as a person goes through it (Enter on each page, the defaults kept)"

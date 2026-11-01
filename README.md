@@ -16,6 +16,8 @@ A fast console text editor for writing, mathematics and code, on Windows and Lin
 - **Code**: syntax highlighting, completion, errors and definitions from language servers, line numbers (Alt+G);
   indent after `:` and `{`, line comments (Ctrl+/), moving lines (Alt+↑/↓), the bracket pair marked.
 - **Editing**: tabs, column blocks, soft wrap; a file changed by another program is reloaded.
+- **Windows Terminal**: an entry of its own in the new tab menu, with its font and colours
+  ([below](#a-tab-in-windows-terminal-and-the-terminal-font)).
 
 A key reaches the screen in about 5 ms. The command is `be`, as `mc` is Midnight Commander.
 
@@ -75,7 +77,8 @@ The screenshots are generated, not hand-made: `python tools/screenshots/make_scr
 editor in a pseudo-console, plays the scenarios and renders the screen. Rerun it after UI changes. The pictures with
 pictures in them are the exception: Sixel graphics, which the emulated screen does not draw, so those are captures of
 a real Windows Terminal window (the images ones in Windows Sandbox, `tools/sandbox/images.ps1`; Darwin's diagram is
-from *The Origin of Species*, 1872, public domain, via Project Gutenberg). The grammar picture asks a real model: it is made only when
+from *The Origin of Species*, 1872, public domain, via Project Gutenberg). So is the new tab menu, a window of the
+terminal itself, captured once in Windows Sandbox. The grammar picture asks a real model: it is made only when
 `BLUEEDIT_SHOTS_GRAMMAR` names one, `"address|model|key"`.
 
 ## Command line
@@ -231,7 +234,7 @@ The file lives in `%APPDATA%\blueedit\` (on Linux `~/.config/blueedit/`) and exp
 | `fastScroll` | `false` | let the terminal move scrolled lines itself (much less output); experimental, Windows Terminal has shown it wrongly |
 | `showTiming` | `false` | for developers: the status line shows how long the last key took to reach the screen (`BLUEEDIT_TIMING=1` does the same) |
 | `colors` | `{}` | overrides, e.g. `{ "keyword": "#ffcc00", "background": "#101820" }` |
-| `fontSetup`, `font`, `fontSize` | `"auto"`, `"Cascadia Mono"`, `12` | terminal font, see below |
+| `fontSetup`, `font`, `fontSize` | `"auto"`, `"Cascadia Mono"`, `12` | the Windows Terminal profile and its font, [see below](#a-tab-in-windows-terminal-and-the-terminal-font) |
 
 A broken value is reported in the status line and the default is used instead.
 
@@ -310,16 +313,33 @@ They start on first use (a few seconds) and stop with the editor — on Windows 
 sent once they have not been edited for a moment; code, code blocks and tables are not checked; markup (in LaTeX its commands) is hidden
 from them. Spelling stays with the spelling provider.
 
-### Terminal font
+### A tab in Windows Terminal, and the terminal font
 
-A console program cannot change its font — the terminal draws the text. With `"fontSetup": "auto"` and when
-running in Windows Terminal, BlueEdit keeps its **own profile "BlueEdit"** there with `font`, `fontSize` and
-the theme colours. It is a Windows Terminal *fragment*
-(`%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\blueedit\blueedit.json`): your `settings.json` and
-other profiles are never edited. Restart Windows Terminal and pick "BlueEdit" from the ˅ menu.
-**Tools → Terminal font…** installs, updates or removes the profile. With `"fontSetup": "hint"` nothing is
-written and the same menu item explains how to set the font by hand. On Linux and macOS there is no profile: the
-menu item says to set the font in the terminal's own settings.
+![BlueEdit in the new tab menu of Windows Terminal](docs/screenshots/wt-profile.png)
+
+BlueEdit becomes an entry in Windows Terminal's new tab menu, next to PowerShell, with its pencil icon, its font and
+the colours of its theme. To get it:
+
+1. Start `be` once **inside Windows Terminal**. The status line says the profile was added.
+2. Close Windows Terminal and open it again: it appears only then.
+3. Pick **BlueEdit** from the ˅ menu, or press the Ctrl+Shift+*number* of its place in that menu.
+
+Ctrl+Q closes the tab with the editor. On the command line, `wt -p BlueEdit` opens it in a window of its own;
+`wt -p BlueEdit -d . be notes.md` opens a file from the current folder (without `-d .` the name is looked for in your
+home folder, where the profile starts, and a name not found there is an empty new file).
+
+A console program cannot change its font — the terminal draws the text. So with `"fontSetup": "auto"` (the default)
+and when running in Windows Terminal, BlueEdit keeps this **own profile "BlueEdit"** with `font`, `fontSize` and the
+theme colours. It is a Windows Terminal *fragment*
+(`%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\blueedit\blueedit.json`): the editor does not touch your
+`settings.json` or your other profiles (the terminal itself notes the new profile in its `settings.json`, as with
+any it finds; Settings → Extensions lists it). After changing the theme or font, restart the terminal.
+
+**Tools → Terminal tab and font…** (√ when the profile is there) installs, updates or removes it. Removing it also sets `"fontSetup": "hint"`, so
+it does not come back at the next start; the uninstaller removes it too. With `"fontSetup": "hint"` nothing is written
+and the same menu item explains how to set the font by hand. On Linux and macOS there is no profile: the menu item says
+to set the font in the terminal's own settings, and is named **Terminal font**. How it works, and what was measured:
+[docs/tech/editing.md](docs/tech/editing.md#the-windows-terminal-profile-terminalprofilecs).
 
 ## Building and working on it
 

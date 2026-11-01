@@ -228,6 +228,11 @@ Source: "..\..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 ; installed again without it: the module of an earlier install goes
 Type: filesandordirs; Name: "{app}\mathimages"; Tasks: not mathimages
 
+[UninstallDelete]
+; the Windows Terminal profile the editor wrote (TerminalProfile.cs): left behind, the terminal's menu keeps an entry
+; that only shows "cannot find the file"; another copy of the editor writes it again when it next starts there
+Type: filesandordirs; Name: "{localappdata}\Microsoft\Windows Terminal\Fragments\blueedit"
+
 [Icons]
 Name: "{autoprograms}\BlueEdit"; Filename: "{app}\be.exe"; WorkingDir: "{userdocs}"
 Name: "{autodesktop}\BlueEdit"; Filename: "{app}\be.exe"; WorkingDir: "{userdocs}"; Tasks: desktopicon

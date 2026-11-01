@@ -32,6 +32,7 @@ WINDOWS_ONLY = {
         "test_in_windows_terminal_the_profile_is_added_and_follows_the_theme",
         "test_outside_windows_terminal_or_in_hint_mode_nothing_is_written",
         "test_terminal_font_dialog_installs_and_removes",
+        "test_a_removed_profile_does_not_come_back_at_the_next_start",
     },
     "test_editing.py": {"test_system_clipboard_paste_and_copy"},
 }

@@ -107,6 +107,7 @@
     "Settin_gs...": "",
     "Code too_ls...": "",
     "Terminal _font...": "",
+    "Terminal tab and _font...": "",
     "Command _be in any console...": "",
 
     // ---------- Block ----------
@@ -444,7 +445,7 @@
     "Formula pictures on where the terminal shows Sixel graphics (Windows Terminal 1.22 or later)": "",
 
     // terminal profile
-    "Windows Terminal profile \"BlueEdit\" added ({0} {1}): {2}": "",
+    "Windows Terminal profile \"BlueEdit\" added: restart it, then see its ˅ menu": "",
     "Terminal profile: {0}": "",
     "Profile saved: {0}": "",
     "Windows Terminal profile removed": "",
@@ -588,7 +589,7 @@
     "Fonts that suit BlueEdit: {0} or another monospaced font with box-drawing": "",
     "characters (DejaVu Sans Mono, JetBrains Mono, Fira Code). Colours come from the theme": "",
     "(Tools > Settings).": "",
-    "Windows Terminal profile \"BlueEdit\": {0}.\nFont {1}, size {2}, colours of the theme.\nYour other profiles are not changed. Font settings: Tools > Settings.": "",
+    "Windows Terminal profile \"BlueEdit\": {0}.\nA new tab from the terminal's ˅ menu, after restarting it.\nFont {1}, size {2}, colours of the theme.\nYour other profiles are not changed. Font settings: Tools > Settings.": "",
     "Install/update": "",
     "Remove": "",
     "How to by hand": "",

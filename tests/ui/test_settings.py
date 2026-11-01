@@ -159,10 +159,25 @@ def test_terminal_font_dialog_installs_and_removes(editor, make_file):
     assert t.has_dialog("Terminal font") and "not installed" in t.text()
     t.send("i", 1.0)                                              # Install/update
     assert os.path.exists(fragment_path()) and "restart Windows Terminal" in t.status()
-    t.send(alt("t"), 0.8); t.send("f", 1.2)
+    t.send(alt("t"), 0.8)
+    assert "√" in next(line for line in t.rows() if "Terminal " in line and "font" in line)      # seen to be there
+    t.send("f", 1.2)
     assert ": installed" in t.text()
     t.send("r", 1.0)                                              # Remove
     assert not os.path.exists(fragment_path())
+
+
+def test_a_removed_profile_does_not_come_back_at_the_next_start(editor, make_file):
+    t = editor(make_file("a.txt", "x\n"), env={"WT_SESSION": "test"})
+    assert os.path.exists(fragment_path())
+    t.send(alt("t"), 0.8); t.send("f", 1.2); t.send("r", 1.0)     # Tools > Terminal font: Remove
+    assert not os.path.exists(fragment_path())
+    assert '"fontSetup": "hint"' in open(settings_path(), encoding="utf-8").read()
+    t.kill()
+    t = editor(make_file("b.txt", "x\n"), env={"WT_SESSION": "test"})
+    assert not os.path.exists(fragment_path())
+    t.send(alt("t"), 0.8); t.send("f", 1.2)                      # the way back is what the hint says
+    assert t.has_dialog("Terminal font") and "fontSetup" in t.text()
 
 
 def test_spelling_languages_menu_picks_a_language_and_back_to_auto(editor, make_file):

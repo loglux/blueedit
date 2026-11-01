@@ -155,7 +155,7 @@ sealed partial class App
         bool isNew = !TerminalProfile.Installed;
         try
         {
-            if (WriteProfile() && isNew) Note(Tf("Windows Terminal profile \"BlueEdit\" added ({0} {1}): {2}", settings.Font, settings.FontSize, T(RestartHint)));
+            if (WriteProfile() && isNew) Note(T("Windows Terminal profile \"BlueEdit\" added: restart it, then see its ˅ menu"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Note(Tf("Terminal profile: {0}", ex.Message)); }
     }
@@ -178,14 +178,20 @@ sealed partial class App
         if (settings.FontSetup == "hint" && !TerminalProfile.Installed) { Dialogs.ShowText(app, T("Terminal font"), hint); return; }
         var state = TerminalProfile.Installed ? Ui.Tc("profile", "installed") : Ui.Tc("profile", "not installed");
         var answer = Dialogs.Ask(app, T("Terminal font"),
-            Tf("Windows Terminal profile \"BlueEdit\": {0}.\nFont {1}, size {2}, colours of the theme.\nYour other profiles are not changed. Font settings: Tools > Settings.", state, settings.Font, settings.FontSize),
+            Tf("Windows Terminal profile \"BlueEdit\": {0}.\nA new tab from the terminal's ˅ menu, after restarting it.\nFont {1}, size {2}, colours of the theme.\nYour other profiles are not changed. Font settings: Tools > Settings.", state, settings.Font, settings.FontSize),
             new[] { T("Install/update"), T("Remove"), T("How to by hand"), T("Close") }, 3);
         try
         {
             switch (answer)
             {
                 case 0: WriteProfile(); Note(Tf("Profile saved: {0}", T(RestartHint))); break;
-                case 1: TerminalProfile.Remove(); Note(T("Windows Terminal profile removed")); break;
+                case 1:
+                    // and stays removed: with "auto" the next start in Windows Terminal would write it again
+                    TerminalProfile.Remove();
+                    settings.FontSetup = "hint";
+                    Settings.SetValue(Settings.FilePath, "fontSetup", "\"hint\"");
+                    Note(T("Windows Terminal profile removed"));
+                    break;
                 case 2: Dialogs.ShowText(app, T("Terminal font"), hint); break;
             }
         }

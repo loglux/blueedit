@@ -169,7 +169,7 @@ sealed partial class App
                 new MenuItem(T("Ignored _rules..."), "", IgnoredRulesDialog) { Value = () => settings.IgnoredRules.Count > 0 ? settings.IgnoredRules.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "" },
                 new MenuItem(T("Settin_gs..."), "", ShowSettings),
                 new MenuItem(T("Code too_ls..."), "", ShowCodeTools),
-                new MenuItem(T("Terminal _font..."), "", TerminalFont),
+                new MenuItem(OperatingSystem.IsWindows() ? T("Terminal tab and _font...") : T("Terminal _font..."), "", TerminalFont) { On = () => TerminalProfile.Installed },
                 new MenuItem(T("Command _be in any console..."), "", CommandEverywhere) { On = CommandIsEverywhere },
             }),
             new Menu(T("_Block"), new[]

@@ -105,6 +105,7 @@
     "Settin_gs...": "_Настройки...",
     "Code too_ls...": "Инструменты для _кода...",
     "Terminal _font...": "_Шрифт терминала...",
+    "Terminal tab and _font...": "Вкладка и _шрифт терминала...",
     "Command _be in any console...": "Команда be в _любой консоли...",
 
     // ---------- Block ----------
@@ -442,7 +443,7 @@
     "Formula pictures on where the terminal shows Sixel graphics (Windows Terminal 1.22 or later)": "Формулы картинками включены там, где терминал показывает графику Sixel (Windows Terminal 1.22 и новее)",
 
     // terminal profile
-    "Windows Terminal profile \"BlueEdit\" added ({0} {1}): {2}": "Профиль Windows Terminal «BlueEdit» добавлен ({0} {1}): {2}",
+    "Windows Terminal profile \"BlueEdit\" added: restart it, then see its ˅ menu": "Профиль Windows Terminal «BlueEdit» добавлен: перезапустите его и откройте меню ˅",
     "Terminal profile: {0}": "Профиль терминала: {0}",
     "Profile saved: {0}": "Профиль сохранён: {0}",
     "Windows Terminal profile removed": "Профиль Windows Terminal удалён",
@@ -586,7 +587,7 @@
     "Fonts that suit BlueEdit: {0} or another monospaced font with box-drawing": "BlueEdit подходят {0} или другой моноширинный шрифт с символами",
     "characters (DejaVu Sans Mono, JetBrains Mono, Fira Code). Colours come from the theme": "рамок (DejaVu Sans Mono, JetBrains Mono, Fira Code). Цвета берутся из темы",
     "(Tools > Settings).": "(Инструменты > Настройки).",
-    "Windows Terminal profile \"BlueEdit\": {0}.\nFont {1}, size {2}, colours of the theme.\nYour other profiles are not changed. Font settings: Tools > Settings.": "Профиль «BlueEdit» в Windows Terminal: {0}.\nШрифт {1}, размер {2}, цвета темы.\nДругие профили не меняются. Шрифт: Инструменты > Настройки.",
+    "Windows Terminal profile \"BlueEdit\": {0}.\nA new tab from the terminal's ˅ menu, after restarting it.\nFont {1}, size {2}, colours of the theme.\nYour other profiles are not changed. Font settings: Tools > Settings.": "Профиль «BlueEdit» в Windows Terminal: {0}.\nНовая вкладка из меню ˅ терминала, после его перезапуска.\nШрифт {1}, размер {2}, цвета темы.\nДругие профили не меняются. Шрифт: Инструменты > Настройки.",
     "Install/update": "Поставить/обновить",
     "Remove": "Удалить",
     "How to by hand": "Как вручную",
