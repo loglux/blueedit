@@ -134,7 +134,7 @@ def test_input_latency_is_a_few_milliseconds(probe, tmp_path):
         while time.perf_counter() - t0 < 1.0:
             if typed in t.rows()[2]:
                 break
-            time.sleep(0.0005)
+            harness.poll_pause()
         xs.append(time.perf_counter() - t0)
         time.sleep(0.12)
     xs.sort()

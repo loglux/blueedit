@@ -157,8 +157,8 @@ en.OtherCloud=Another service with a key
 ru.OtherCloud=Другой сервис по ключу
 en.OtherCloudNote=Any service with an API like OpenAI's: its address is in its documentation; the model is chosen later from its list (Tools > Grammar model).
 ru.OtherCloudNote=Любой сервис с API как у OpenAI: адрес — в его документации; модель выбирается потом из его списка (Инструменты > Модель грамматики).
-en.ServerLater=All of this can be changed later: Tools > Set up grammar checking.
-ru.ServerLater=Всё это можно поменять потом: Инструменты > Настроить проверку грамматики.
+en.ServerLater=All of this can be changed later: Tools > Set up grammar checking connects a service (its address and key); Tools > Grammar model picks one of its models.
+ru.ServerLater=Всё это можно поменять потом: Инструменты > Настроить проверку грамматики подключает сервис (адрес, ключ); Инструменты > Модель грамматики выбирает одну из его моделей.
 en.ServerKeyKept=The key is kept apart, encrypted for your Windows account.
 en.ServerNoKeyYet=The key may be left empty and given later in the editor.
 en.Checking=Checking the server...
@@ -360,6 +360,13 @@ var
   ItemNames: TArrayOfString;    { what each line stands for: harper, languagetool, a model, a server's kind, '' }
   ItemNotes: TArrayOfString;    { the line shown under the list for it }
   GrammarFilled: Boolean;
+  { The models here and the servers are one choice, but the heading between them made two groups of radio buttons,
+    each with one of its own on: a server picked kept the model, and none could be left once one was picked (issue #1
+    of loglux/blueedit, 11 December 2026). A radio button cannot be unticked from the script (Checked := False did
+    nothing, seen in Sandbox), so the heading is a check box now, the servers its children: unticking it takes them
+    off. GrammarListClickCheck keeps one choice: "None" (NoModelItem) and the models above ServerParentItem, the
+    heading and its servers from it to the end. }
+  NoModelItem, ServerParentItem: Integer;
 
 { the key goes to be.exe in its environment, never on its command line }
 function SetEnvironmentVariable(Name, Value: string): Boolean;
@@ -382,6 +389,18 @@ begin
     GrammarNote.Caption := ItemNotes[GrammarList.ItemIndex];
 end;
 
+{ A server (or its heading) ticked turns the models to "None"; a model or "None" ticked unticks the heading, which
+  takes its server off. }
+procedure GrammarListClickCheck(Sender: TObject);
+var
+  I: Integer;
+begin
+  I := GrammarList.ItemIndex;
+  if (I < NoModelItem) or not GrammarList.Checked[I] then exit;
+  if I >= ServerParentItem then GrammarList.Checked[NoModelItem] := True
+  else GrammarList.CheckItem(ServerParentItem, coUncheck);
+end;
+
 { the line of be --video-card's answer that starts with Prefix, without it; '' when there is none }
 function Answer(Lines: TArrayOfString; Prefix: string): string;
 var
@@ -399,7 +418,7 @@ end;
 { A model server: a line of the list (its caption and note are the messages Message and Message + 'Note'). }
 procedure AddServer(Name, Message: string);
 begin
-  GrammarList.AddRadioButton(CustomMessage(Message), '', 0, False, True, nil);
+  GrammarList.AddRadioButton(CustomMessage(Message), '', 1, False, True, nil);
   Remember(Name, CustomMessage(Message + 'Note'));
 end;
 
@@ -451,7 +470,7 @@ begin
   Remember('languagetool', CustomMessage('LanguageToolNote'));
   GrammarList.AddGroup(CustomMessage('GroupModel'), Sub, 0, nil);
   Remember('', CustomMessage('ModelGroupNote'));
-  GrammarList.AddRadioButton(CustomMessage('NoModel'), '', 0, True, True, nil);
+  NoModelItem := GrammarList.AddRadioButton(CustomMessage('NoModel'), '', 0, True, True, nil);
   Remember('', CustomMessage('NoModelNote'));
   Rest := '{#Models} ';
   while Rest <> '' do
@@ -471,7 +490,8 @@ begin
     GrammarList.AddRadioButton(CustomMessage(Task), Sub, 0, False, Need = '', nil);
     Remember(Name, CustomMessage(Task + '_note'));
   end;
-  GrammarList.AddGroup(CustomMessage('GroupServer'), '', 0, nil);
+  { ticked, it ticks its first server (OpenAI); unticked, it takes its server off }
+  ServerParentItem := GrammarList.AddCheckBox(CustomMessage('GroupServer'), '', 0, False, True, False, True, nil);
   Remember('', '');
   AddServer('openai', 'OpenAI');
   AddServer('anthropic', 'Claude');
@@ -499,6 +519,7 @@ begin
   GrammarList.Width := GrammarPage.SurfaceWidth;
   GrammarList.Height := GrammarNote.Top - ScaleY(8);
   GrammarList.OnClick := @GrammarListClick;
+  GrammarList.OnClickCheck := @GrammarListClickCheck;
   ServerPage := CreateInputQueryPage(GrammarPage.ID, CustomMessage('ServerTitle'), CustomMessage('ServerSubtitle'), '');
   ServerPage.Add(CustomMessage('ServerAddress'), False);
   ServerPage.Add(CustomMessage('ServerKey'), True);
@@ -507,7 +528,7 @@ begin
   ServerNote.AutoSize := False;
   ServerNote.WordWrap := True;
   ServerNote.Width := ServerPage.SurfaceWidth;
-  ServerNote.Height := ScaleY(64);
+  ServerNote.Height := ScaleY(80);    { four lines: no key yet, how it is kept, and two of what can be changed later }
   ServerNote.Top := ServerPage.SurfaceHeight - ServerNote.Height;
 end;
 

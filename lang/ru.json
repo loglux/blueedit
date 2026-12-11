@@ -391,6 +391,8 @@
     "Ignore": "Пропустить",
     "Never show this": "Больше не показывать",
     "Add to dictionary": "Добавить в словарь",
+    "_Fix…": "Ис_править…",
+    "No suggestions": "Вариантов нет",
     "Latin and Cyrillic letters mixed: typed partly in the other layout.": "Латиница вперемешку с кириллицей: часть слова набрана в другой раскладке.",
     "No fix offered: the checker only names the problem.": "Исправления нет: проверка только называет ошибку.",
     "Possibly: {0}": "Возможно, должно быть: {0}",

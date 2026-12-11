@@ -663,6 +663,10 @@ sealed partial class EditorView
 
     bool _dragging;
     long _lastClickTicks;
+
+    /// <summary>A right click in the text, at that screen cell: the caret is already where the menu acts (the App shows
+    /// the menu).</summary>
+    public Action<int, int>? ContextMenu { get; set; }
     (int X, int Y) _lastClickAt = (-1, -1);
 
     /// <summary>Mouse in screen coordinates. Returns true when the editor used it.</summary>
@@ -692,6 +696,16 @@ sealed partial class EditorView
                         Row = r; _anchor = (r, a); Col = b; ColumnMode = false; _dragging = false; Touch(); return true;
                     }
                     (Row, Col) = (r, c); _anchor = null; _dragging = true; _lastKind = null; _goalX = -1; Touch(); return true;
+                }
+            case MouseKind.Down when m.Button == 2 && inside && ContextMenu != null:
+                {
+                    // a right click in the selection keeps it (Cut and Copy act on it); elsewhere it moves the caret
+                    // there first, so the menu's spelling and Paste act on the word clicked, as in other editors
+                    var (r, c) = HitTest(x, y);
+                    if (!IsSelected(r, c)) { (Row, Col) = (r, c); _anchor = null; _goalX = -1; }
+                    _dragging = false; _lastKind = null; Touch();
+                    ContextMenu(m.X, m.Y);
+                    return true;
                 }
             case MouseKind.Drag when _dragging:
                 _anchor ??= (Row, Col);

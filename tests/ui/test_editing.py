@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from harness import (CTRL_LEFT, CTRL_RIGHT, DOWN, END, ESC, F4, F5, HOME, SHIFT_CTRL_RIGHT, UP, WINDOWS, click, ctrl, wheel_down)
+from harness import (CTRL_LEFT, CTRL_RIGHT, DOWN, END, ESC, F4, F5, HOME, SHIFT_CTRL_RIGHT, UP, WINDOWS, click, ctrl, right_click, wheel_down)
 
 
 def test_typing_marks_document_modified(editor, make_file):
@@ -53,6 +53,17 @@ def test_mouse_click_positions_the_caret(editor, make_file):
     t = editor(make_file("a.txt", "first line\nsecond line\n"))
     t.send(click(8, 4))               # screen column 8, row 4 -> second text line, column index 7
     assert t.pos() == (2, 8)
+
+
+def test_right_click_opens_the_edit_menu_at_the_click(editor, make_file):
+    t = editor(make_file("a.txt", "first line\nsecond line\n"))
+    t.send(right_click(8, 4), 1.0)                       # the caret moves to the click, the menu opens there
+    assert t.pos() == (2, 8)
+    menu = " ".join(t.rows()[3:10])
+    assert "Ctrl+X" in menu and "Ctrl+C" in menu and "Ctrl+V" in menu and "Ctrl+A" in menu
+    t.send("a", 0.6)                                     # Select all, by its letter
+    t.send("z", 0.6)                                     # typing replaces the selection: the menu ran the item
+    assert t.body()[0].startswith("z") and "second" not in " ".join(t.body())
 
 
 def test_mouse_wheel_scrolls(editor, make_file):

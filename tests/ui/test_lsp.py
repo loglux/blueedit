@@ -78,6 +78,9 @@ def test_f12_goes_to_a_definition_in_another_file_and_shift_f12_comes_back(edito
 def test_ctrl_f12_formats_python_with_ruff_or_black_or_says_what_to_install(editor, make_file):
     from harness import CTRL_F12
     t = editor(make_file("f.py", "x=1\n"))
+    deadline = time.time() + 60                                         # pyright's "starting" would replace what is said
+    while _pyright() and time.time() < deadline and ("LSP pyright-langserver" not in t.status() or "starting" in t.status()):
+        time.sleep(0.5)
     t.send(CTRL_F12, 0.3)
     found = shutil.which("ruff") or shutil.which("black")
     deadline = time.time() + 20                                         # the program runs in the background

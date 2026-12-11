@@ -17,6 +17,21 @@ if WINDOWS:
 else:
     from ptyprocess import PtyProcessUnicode as PtyProcess
 
+
+def poll_pause() -> None:
+    """The pause between two looks at the screen in a timing loop."""
+    time.sleep(0.0005)
+
+
+# On Windows before Python 3.11 time.sleep rounds up to the 15.6 ms system tick (sleep(0.0005) measured 15.4 ms on
+# 3.10, 1.0 ms on 3.11-3.13, 6 December 2026), so the latency tests measured Python's timer, not the editor (17 ms
+# against a 15 ms limit). A 1 ms timer period for this process fixes it; only yielding (sleep(0)) instead starved the
+# thread that reads the terminal and made it worse (140 ms).
+if WINDOWS and sys.version_info < (3, 11):
+    import ctypes
+    ctypes.windll.winmm.timeBeginPeriod(1)
+
+
 ROOT = Path(__file__).resolve().parents[2]
 EDITOR = os.environ.get("BLUEEDIT_EXE", str(ROOT / "publish" / ("be.exe" if WINDOWS else "be")))
 
@@ -116,6 +131,11 @@ if not WINDOWS:
 def click(x: int, y: int) -> str:
     """Left click at 1-based screen column x, row y (SGR mouse encoding)."""
     return f"\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m"
+
+
+def right_click(x: int, y: int) -> str:
+    """Right click (press and release) at 1-based screen column x, row y."""
+    return f"\x1b[<2;{x};{y}M\x1b[<2;{x};{y}m"
 
 
 def wheel_down(x: int, y: int) -> str:

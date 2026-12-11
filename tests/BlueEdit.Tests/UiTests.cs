@@ -178,6 +178,20 @@ public sealed class UiTests : IDisposable
         Assert.True(taken.Count == 0, $"{code}: menus on a key the editor uses with Alt: {string.Join(", ", taken)}");
     }
 
+    [Theory]
+    [MemberData(nameof(Tables))]
+    public void A_tables_right_click_menu_is_whole_and_its_letters_do_not_clash(string code)
+    {
+        var table = Ui.Load(code)!;
+        string Tr(string s) => table.TryGetValue(s, out var t) ? t : s;
+        var missing = App.ContextLabels.Where(s => !table.ContainsKey(s)).ToList();
+        Assert.True(missing.Count == 0, $"{code}: right-click menu labels not translated: {string.Join(" | ", missing)}");
+        foreach (var s in App.ContextLabels)
+            Assert.True(s.Count(c => c == '_') == Tr(s).Count(c => c == '_'), $"{code}: \"{Tr(s)}\" should mark a letter as \"{s}\" does");
+        // PopupMenu refuses two items on one key (in either layout)
+        _ = new PopupMenu(App.ContextLabels.Select(s => new MenuItem(Tr(s), "", () => { })).ToList(), 0, 0);
+    }
+
     [Fact]
     public void The_English_help_names_each_menus_Alt_letter()
     {

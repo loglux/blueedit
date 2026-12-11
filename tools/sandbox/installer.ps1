@@ -88,6 +88,9 @@ Check 'the Open with list' (Test-Path 'HKCU:\Software\Classes\Applications\be.ex
 Check 'Start menu shortcut' (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\BlueEdit.lnk")
 Check 'no desktop shortcut (not chosen)' (-not (Test-Path "$env:USERPROFILE\Desktop\BlueEdit.lnk"))
 Check 'an uninstaller' (Test-Path "$app\unins000.exe")
+# the entry winget finds the program by (tools/winget/make.py: ProductCode, AppsAndFeaturesEntries)
+$entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6A3F1C2E-8B4D-4E7A-9C51-2F0D7B8E4A13}_is1' -ErrorAction SilentlyContinue
+Check "Programs and Features: $($entry.DisplayName), $($entry.Publisher), $($entry.DisplayVersion)" ($entry.DisplayName -eq 'BlueEdit' -and $entry.Publisher -eq 'Vladislav Sorokin' -and $entry.DisplayVersion)
 $harper = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'BlueEdit\harper') -Recurse -Filter 'harper-ls*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
 Check "Harper downloaded ($($harper.FullName))" ([bool]$harper)
 $settings = Join-Path $env:APPDATA 'blueedit\settings.json'
@@ -141,7 +144,9 @@ Shot 'ru-6-ready'
 [Windows.Forms.SendKeys]::SendWait('{ENTER}')
 Shot 'ru-7-installing' 300
 $sw = [Diagnostics.Stopwatch]::StartNew()
-while (-not (Test-Path "$app\unins000.exe") -and $sw.Elapsed.TotalSeconds -lt 60) { Start-Sleep 1 }
+# 60 s was too short on a loaded computer (11 December 2026: unpacking be.exe at 72 % then, the install cut off, and
+# every step after it went wrong)
+while (-not (Test-Path "$app\unins000.exe") -and $sw.Elapsed.TotalSeconds -lt 240) { Start-Sleep 1 }
 Shot 'ru-8-finished' 3000
 Check 'installed through the wizard' (Test-Path "$app\be.exe")
 CloseSetup $p
@@ -203,6 +208,26 @@ Start-Sleep 1
 Start-Sleep 5
 [Windows.Forms.SendKeys]::SendWait('{END}{UP 2} {ENTER}')
 Shot 'ru-14-server-ollama' 1500
+CloseSetup $p
+
+# loglux/blueedit#1: the models and the servers are one choice. A model, then a server: the model goes to "None";
+# then a model again: the server goes, and Next skips the address page (the ready page comes)
+"`n== one choice for a model or a server (closed without installing)"
+$p = Start-Process $setup '/LANG=ru' -PassThru
+Start-Sleep 4
+[void]$shell.AppActivate($p.Id)
+[Windows.Forms.SendKeys]::SendWait('{TAB}{UP}{ENTER}')
+Start-Sleep 1
+[Windows.Forms.SendKeys]::SendWait('{ENTER}')
+Start-Sleep 5
+[Windows.Forms.SendKeys]::SendWait('{END}{UP 9} ')
+Shot 'ru-15-model-ticked' 800
+[Windows.Forms.SendKeys]::SendWait('{END}{UP 2} ')
+Shot 'ru-16-server-ticked-model-none' 800
+[Windows.Forms.SendKeys]::SendWait('{UP 7} ')
+Shot 'ru-17-model-ticked-server-off' 800
+[Windows.Forms.SendKeys]::SendWait('{ENTER}')
+Shot 'ru-18-next-skips-the-address' 1500
 CloseSetup $p
 $env:BLUEEDIT_VIDEO_CARD = $null
 

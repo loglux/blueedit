@@ -38,7 +38,12 @@ Three parts:
   ("needs ~8 GB of video memory"); with no card all five are. The best that fits by the benchmark (the order Auto
   uses) says "recommended"; it is not chosen for the user, as a model is gigabytes.
 - **Or a model somewhere else**, in the same choice of one: OpenAI, Claude (Anthropic), Gemini (Google), DeepSeek, another
-  service with a key; Ollama, LM Studio, a llama-server of the user's own.
+  service with a key; Ollama, LM Studio, a llama-server of the user's own. The heading above them makes Inno's list a
+  second group of radio buttons, so until 0.4.10 a server ticked kept the model ticked too, and once a server was ticked
+  none could be left: the page then asked for an address (loglux/blueedit#1, the first issue from a user,
+  11 December 2026). Now the heading is a check box with the servers under it: a server ticked turns the models to "None", and a model
+  or "None" unticks the heading, which takes its server off (`GrammarListClickCheck`). A radio button cannot be unticked
+  from the script: `Checked := False` did nothing, seen in Sandbox; unticking the parent does it.
 - **The line under the list** says what the highlighted line is: what the checker is good at, its licence, what it
   needs; for the server, that paragraphs are sent there.
 
@@ -110,7 +115,8 @@ installer from the checkout and runs it in Windows Sandbox, a clean Windows (abo
 
 - a silent install with the defaults, which must download nothing;
 - a silent install with PATH, "Open with" and Harper (`/GRAMMAR=harper`), each result checked (files, PATH, App Paths,
-  the menu keys, the shortcut, Harper downloaded and turned on, `be --version` from a new console's PATH);
+  the menu keys, the shortcut, Harper downloaded and turned on, `be --version` from a new console's PATH, the
+  Programs and Features entry winget knows the program by — [winget.md](winget.md));
 - an install over it without PATH (the entry goes); a silent uninstall (all gone, the downloads kept);
 - the whole install in Russian through the wizard, Enter on each page, one picture of the installer's window per
   step (licence, folder, tasks, the grammar page with no video card — all five models greyed —, ready, unpacking,

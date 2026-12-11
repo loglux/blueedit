@@ -66,6 +66,10 @@ $tasks = [ordered]@{
         $build = Join-Path ([IO.Path]::GetTempPath()) 'blueedit-installer-build'
         Run { dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o $build -nologo -v q }
         ./tools/installer/build.ps1 -Source $build -Output publish-installer })
+    'winget'         = @('the winget manifests of a release into publish-winget\, validated (docs/tech/winget.md): winget <version>', {
+        if (-not $Rest) { Fail 'which version? tasks winget 0.4.9' }
+        $dir = Run { python tools/winget/make.py @Rest }
+        Run { winget validate --manifest $dir } })
     'installer-sandbox' = @('the installer on a clean Windows: its pages captured, installed, checked, uninstalled (Windows Sandbox), ~5 min', {
         NotWhileRunnerBusy
         Run { ./tools/sandbox/start.ps1 -Installer } })

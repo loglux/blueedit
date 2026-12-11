@@ -4,7 +4,7 @@ import re
 import statistics
 import time
 
-from harness import DOWN, UP
+from harness import DOWN, UP, poll_pause
 
 NOISE = re.compile(r"\x1b\[\?25[hl]|\x1b\[\d+;\d+H")
 WORDS = "the quick brown fox jumps over lazy dog markdown editor".split()
@@ -149,7 +149,7 @@ def test_key_to_glyph_latency_of_the_editor(editor, make_file):
         while time.perf_counter() - t0 < 1.0:
             if typed in "".join(t.rows()[2:8]):
                 break
-            time.sleep(0.0005)
+            poll_pause()
         xs.append(time.perf_counter() - t0)
         time.sleep(0.12)
     xs.sort()

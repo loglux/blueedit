@@ -145,6 +145,7 @@ sealed partial class App : IDisposable
             if (FormulaImages.LoadError is { } error && !formulaErrorShown) { formulaErrorShown = true; Note(Tf("Formula pictures: {0}", error)); }
         });
         editor.WordTyped += AutoComplete;
+        editor.ContextMenu = ContextMenuAt;
         SetUpKeysAndMenu();
         app.Root = mainView = new MainView(editor)
         {

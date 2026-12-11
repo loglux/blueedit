@@ -4,7 +4,7 @@ import time
 import pytest
 
 import harness
-from harness import CTRL_F7, CTRL_RIGHT, DOWN, END, ESC, F7, F8, HOME, SHIFT_F7, UP, alt, ctrl
+from harness import CTRL_F7, CTRL_RIGHT, DOWN, END, ESC, F7, F8, HOME, SHIFT_F7, UP, alt, ctrl, right_click
 
 
 # the spelling provider the editor uses by default here: Windows' own, or Hunspell on Linux
@@ -172,6 +172,18 @@ def test_misspelled_words_are_underlined_and_f7_fixes_them(editor, make_file):
     first = re.search(r"\[► (.+?) ◄\]", t.text()).group(1)
     assert first and first != "helo"
     t.send("\r", 0.8)
+    assert f"Some {first} text here" in t.body()[1]
+
+
+def test_right_click_on_a_misspelled_word_offers_the_spellers_words(editor, make_file):
+    t = editor(make_file("s.md", "# Title\nSome helo text here\n"))
+    if not _spell_works(t):
+        pytest.skip("spell checking unavailable")
+    t.send(right_click(7, 4), 1.2)                       # on "helo" (screen row 4: the second line)
+    # the menu's top frame is on the click's row; its first item, a suggestion, on the next
+    first = re.search(r"┃\s(\S+)", t.rows()[4][6:]).group(1)
+    assert first != "helo" and "Add to dictionary" in " ".join(t.rows()[4:14])
+    t.send("\r", 0.8)                                    # Enter takes the first
     assert f"Some {first} text here" in t.body()[1]
 
 

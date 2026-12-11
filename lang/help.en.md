@@ -48,7 +48,7 @@ Shift+move         | Select
 Ctrl+A             | Select all
 Alt+= / Alt+-      | Select by meaning, wider and back: word, inside quotes or brackets and with them, sentence, line, paragraph, section, file; in code also the block
 F4                 | Column block mode on/off
-Mouse              | Click, drag to select, double click selects a word, the wheel scrolls
+Mouse              | Click, drag to select, double click selects a word, the wheel scrolls; right click: a menu with the speller's words for a misspelled word, Cut, Copy, Paste, Select all
 
 # Editing
 

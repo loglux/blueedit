@@ -556,6 +556,30 @@ a piece starts and ends; this finds the ends. Then the usual: typing replaces, D
   Alt+Shift+arrows are Windows Terminal's by default, as are Ctrl+Shift+Up and Down, and Ctrl+Shift+Space opens its new-tab
   menu (`defaults.json` of 1.25). Alt+= and Alt+- are free there.
 
+## The right-click menu (`App.ContextMenu.cs`, `PopupMenu`)
+
+The editor takes the mouse (`?1000`/`?1002`/`?1006`), so Windows Terminal stops pasting on a right click, and until
+6 December 2026 nothing replaced it (#247). Now a right click in the text opens a menu at the click:
+
+- **A misspelled word** (as F7 finds one: spelling on, not in a formula, a language being checked; letters of both
+  alphabets mixed count too): up to six of the speller's words, each replacing the word with one click, then Add to
+  dictionary and Ignore. F7's window without the window, as a right click on a red word does in Word or a browser.
+- **Otherwise, a grammar finding or a language server's error there**: Fix… (F7), which opens F7's window. In code the
+  server's error comes first, as with F7: a name such as `StringBuilder` is not a typo.
+- **Always**: Cut, Copy, Paste, Select all, with their keys at the right and the Edit menu's letters.
+
+Where the caret goes: a right click inside the selection keeps it (Cut and Copy act on it); anywhere else the caret
+moves to the click first and the selection goes, as in Word and VS Code. The menu opens below the click, or above it
+when it would not fit, and is posted after the click, so the frame with the moved caret is drawn first.
+
+`PopupMenu` (`src/Tui`) is the menu bar's drop-down at a point: the same drawing (`MenuBar.DrawBox`), keys (arrows,
+Home/End, Enter, an item's letter in either layout, Esc) and mouse (a press on an item picks it, a press outside
+closes); the release of the button that opened it does nothing. Items with the same letter are refused, as in the
+menu bar; `UiTests` checks the menu's letters in each language. The item picked is run after the menu has closed.
+
+Not done (#247): Shift+click extending the selection, triple click, scrolling while dragging at the edge, the middle
+button.
+
 ## Scrolling in the reading view (`EditorView.ScrollReading`)
 
 - The caret is not drawn in the reading view, but the arrows used to move it as in editing: the page did not move
@@ -791,6 +815,12 @@ by the diagnostic's code and data, which the parsed record did not keep).
   send `workspace/applyEdit`, which the client answers at once and the editor applies on its own thread.
 - **Applying** is the rename's: each file one undo step, files not open opened unsaved.
 - **pyright offers nothing** for an undefined name (measured with 1.1.414): F7 shows the message there, as before.
+- **In code the server comes before the speller.** F7 took a misspelled word first, and Hunspell does not know
+  `StringBuilder`, so on Linux it opened the spelling window for the name and never reached `using System.Text;`, even
+  with spelling off (seen on 1 November 2026, csharp-ls 0.28.0, Hunspell en-US). Now a finding of the server at the
+  caret goes first in a code file, and spelling that is off hides no finding anywhere. In Markdown and LaTeX a typo
+  still goes first. The Linux runner had no language server, so the test of this skipped there; it has them now
+  (`docs/ci.md`).
 
 ## Code tools installed by the editor (`CodeTools.cs`)
 

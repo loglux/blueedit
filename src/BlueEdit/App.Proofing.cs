@@ -23,15 +23,17 @@ sealed partial class App
         if (news.Count > 0) Note(string.Join("; ", news));
     }
 
-    // F7: a misspelled word at the caret first, otherwise a grammar finding there.
+    // F7: a misspelled word at the caret first, otherwise a grammar finding there. In code, the server's finding first.
     void SpellFix()
     {
         var word = editor.WordAtCursor();
         bool mixed = word is { } wm && Lookalike.IsMixed(wm.Word);
         // a command in a formula ("\frac") is not a word: Hunspell called "frac" a typo and F7 hid the formula's error
         bool inFormula = editor.MathIn(editor.Row).Any(m => editor.Col >= m.Start && editor.Col <= m.Start + m.Length);
-        bool typo = word is { } ww && !inFormula && (mixed || spell.Available && spell.IsCorrect(ww.Word) == false);
-        if (!typo && editor.DiagnosticsAtCaret() is { Count: > 0 } ds) { QuickFix(ds); return; }
+        // spelling that is off hides nothing; a name in code is no word: Hunspell called "StringBuilder" a typo and F7 hid
+        // the server's "using System.Text;"
+        bool typo = word is { } ww && !inFormula && (mixed || editor.SpellOn && spell.Available && spell.IsCorrect(ww.Word) == false);
+        if ((!typo || !editor.IsProseFile) && editor.DiagnosticsAtCaret() is { Count: > 0 } ds) { QuickFix(ds); return; }
         if (!typo && editor.GrammarIssuesAtCaret() is { } g) { GrammarFix(g.Issues, g.First, g.Last); return; }
         if (mixed && word is { } mw)
         {

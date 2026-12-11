@@ -19,6 +19,10 @@ public sealed record MenuItem(string Label, string Shortcut, Action Run)
     /// the menu is open, so it reads what is in memory, not the disk. A long one is cut, so the menu keeps its width.</summary>
     public Func<string>? Value { get; init; }
 
+    /// <summary>A line between groups of items (<see cref="PopupMenu"/>): drawn as a rule, never selected.</summary>
+    public static MenuItem Separator { get; } = new("", "", () => { });
+    public bool IsSeparator => Label.Length == 0;
+
     const int MaxValue = 24;
 
     internal string Right
@@ -189,24 +193,35 @@ public sealed class MenuBar
     Rect DropDownRect()
     {
         var items = _menus[_open].Shown;
-        int labelW = items.Max(i => i.Text.Length), keyW = items.Max(i => i.Right.Length);
-        int w = 1 + labelW + (keyW > 0 ? 2 + keyW : 0) + 1 + 2;
         int x = _slots.Count > _open ? Math.Max(0, _slots[_open].X - 1) : 0;
-        return new Rect(x, 1, w, items.Count + 2);
+        return new Rect(x, 1, BoxWidth(items), items.Count + 2);
+    }
+
+    /// <summary>The width of a box of items: a mark column, the labels, two blanks and the shortcuts, the frame.</summary>
+    internal static int BoxWidth(IReadOnlyList<MenuItem> items)
+    {
+        int labelW = items.Max(i => i.Text.Length), keyW = items.Max(i => i.Right.Length);
+        return 1 + labelW + (keyW > 0 ? 2 + keyW : 0) + 1 + 2;
     }
 
     public void DrawDropDown(Screen s, Theme t)
     {
         if (!IsOpen) return;
-        var items = _menus[_open].Shown;
         var r = DropDownRect();
         if (r.X + r.W > s.Width) r = r with { X = Math.Max(0, s.Width - r.W) };
+        DrawBox(s, t, r, _menus[_open].Shown, _item);
+    }
+
+    /// <summary>A framed box of items with <paramref name="selected"/> lit, as the menus and the right-click menu draw it.</summary>
+    internal static void DrawBox(Screen s, Theme t, Rect r, IReadOnlyList<MenuItem> items, int selected)
+    {
         Draw.Box(s, r, "", t.Menu, t.Menu);
         int keyW = items.Max(i => i.Right.Length);
         for (int i = 0; i < items.Count; i++)
         {
             var it = items[i];
-            bool sel = i == _item;
+            if (it.IsSeparator) { s.Text(r.X, r.Y + 1 + i, "┠" + new string('─', r.W - 2) + "┨", t.Menu); continue; }
+            bool sel = i == selected;
             var style = sel ? t.MenuSelected : t.Menu;
             s.Fill(r.X + 1, r.Y + 1 + i, r.W - 2, 1, ' ', style);
             // the mark in the column before the label, which is otherwise blank
