@@ -14,6 +14,8 @@ $testBuild = Join-Path ([IO.Path]::GetTempPath()) 'blueedit-testbuild'     # UI 
 function Fail($message) { Write-Host $message -ForegroundColor Red; exit 1 }
 function Run([scriptblock]$command) { & $command; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
 function EditorOpenFromPublish { [bool](Get-Process be -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path $PSScriptRoot 'publish') + '*' }) }
+# the plan page (docs/plan.md): kept up to date after every merge and release
+function PlanReminder { Write-Host 'Update the plan page now: https://claude.ai/artifact/KyvUZuu9nFyWXkBWSax7pr' -ForegroundColor Cyan }
 function RunnerBusy { (gh run list --limit 5 --json status -q '[.[] | select(.status != "completed")] | length') -ne '0' }
 # Builds and tests here while the runner has a job make its UI tests flaky (they wait fractions of a second for the
 # editor; a busy CPU misses that) and its proofing tests fail outright. 'force' as the first argument goes ahead.
@@ -121,7 +123,8 @@ $tasks = [ordered]@{
         gh pr checks --watch --fail-fast; if ($LASTEXITCODE) { Fail 'the checks failed: gh pr checks' }
         Run { gh pr merge --squash --delete-branch }
         Run { git checkout main }; Run { git pull --ff-only }
-        if (EditorOpenFromPublish) { 'publish\ not rebuilt: the editor is open (tasks publish later)' } else { & $tasks['publish'][1] } })
+        if (EditorOpenFromPublish) { 'publish\ not rebuilt: the editor is open (tasks publish later)' } else { & $tasks['publish'][1] }
+        PlanReminder })
     'release'        = @('tag the version already in BlueEdit.csproj on main:  release 0.1.3', {
         $v = $Rest | Select-Object -First 1
         if (-not $v) { Fail 'release <x.y.z>' }
@@ -130,7 +133,8 @@ $tasks = [ordered]@{
         $inProject = ([xml](Get-Content BlueEdit.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
         if ($inProject -ne $v) { Fail "BlueEdit.csproj has $inProject, not $v" }
         Run { git tag "v$v" }; Run { git push origin "v$v" }
-        "tag v$v pushed: the release workflow makes a draft with the zip (gh release view v$v); write the notes, then publish it" })
+        "tag v$v pushed: the release workflow makes a draft with the zip (gh release view v$v); write the notes, then publish it"
+        PlanReminder })
 }
 
 if (-not $tasks.Contains($Task)) { Fail "no task '$Task': .\tasks.ps1 help" }

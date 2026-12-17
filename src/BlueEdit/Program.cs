@@ -42,8 +42,16 @@ if (args is ["--help" or "-h" or "-?" or "/?"])
 }
 // asked by ProofingTools in a process of its own: a video card's driver is loaded and may misbehave
 if (args is ["--vulkan-devices"]) { Console.WriteLine(VideoCards.Print(VideoCards.Vulkan())); return; }
-// the installer's grammar page (tools/installer): the video card, which models fit it and the one to take
-if (args is ["--video-card"]) { Console.WriteLine(ProofingTools.VideoCardReport(ProofingTools.FindVideoCard())); return; }
+// the installer's grammar page (tools/installer): the video card, which models fit it and the one to take, and what is
+// installed already ("installed NAME": a new version over the old is not to fetch it again)
+if (args is ["--video-card"])
+{
+    Console.WriteLine(ProofingTools.VideoCardReport(ProofingTools.FindVideoCard()));
+    var installed = ProofingHomes(Settings.Load(Settings.FilePath).Item1);
+    foreach (var part in ProofingTools.Models.Select(m => m.Key).Append("harper").Append("languagetool"))
+        if (ProofingTools.Installed(part, installed)) Console.WriteLine("installed " + part);
+    return;
+}
 // the checkers to have on, as Tools > Grammar checking sets them (the installer, once it has installed them)
 if (args is ["--grammar", var engines])
 {
@@ -100,8 +108,7 @@ if (args.Length >= 1 && args[0] == "--install-tools")
 // --install-proofing: the grammar checkers without the editor's screen; without names it lists what can be installed
 if (args.Length >= 1 && args[0] == "--install-proofing")
 {
-    var (ps, _) = Settings.Load(Settings.FilePath);
-    var homes = new ProofingTools.Homes(LanguageToolHome(ps), LlmHome(ps), HarperChecker.DefaultHome, HunspellSpell.DefaultFolders().First());
+    var homes = ProofingHomes(Settings.Load(Settings.FilePath).Item1);
     if (args.Length == 1)
     {
         var kind = ProofingTools.LlamaKind();
@@ -131,6 +138,7 @@ if (args.Length >= 1 && args[0] == "--install-proofing")
             Console.WriteLine($"{name}: unknown (be --install-proofing lists the names)"); failed++; continue;
         }
         Console.WriteLine($"== {name}");
+        if (ProofingTools.Installed(name, homes)) { Console.WriteLine("   installed already: not fetched again"); continue; }
         var error = ProofingTools.Install(name, homes, s => Console.WriteLine("   " + s)).GetAwaiter().GetResult();
         if (error == null) Console.WriteLine("   ok");
         else { Console.WriteLine("   FAILED: " + error); failed++; }

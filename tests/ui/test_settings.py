@@ -211,9 +211,11 @@ def test_grammar_checking_is_one_at_a_time_unless_several_are_allowed(editor, ma
     text = t.text()
     assert "( ) LanguageTool" in text and "(•) Language model" in text  # one of them: round marks
     t.send(END, 0.2); t.send(" ", 0.3)                            # Several at once
-    t.send(UP, 0.2); t.send(" ", 0.3)                             # Chrome on, the model stays
+    t.send(UP, 0.2); t.send(" ", 0.3)                             # Harper on, the model stays
     text = t.text()
-    assert "[x] Language model" in text and "[x] Chrome" in text and "[x] Several at once" in text
+    assert "[x] Language model" in text and "[x] Harper" in text and "[x] Several at once" in text
+    # the browsers' proofreaders are experiments: not listed unless chosen in settings.json
+    assert "Chrome" not in text and "Edge" not in text, text
     t.send(ESC, 0.5)                                              # nothing saved, no checker started
     assert not os.path.exists(settings_path()) or "grammarTogether" not in open(settings_path(), encoding="utf-8").read()
 
@@ -296,15 +298,17 @@ def test_set_up_grammar_offers_the_ways_and_sets_a_model_server(editor, make_fil
         assert way in text, text
     t.send(DOWN * 4, 0.3); t.send("\r", 0.8)                      # another model server
     t.send("\r", 0.6)                                             # the address offered (the last one)
-    t.send("my-model", 0.4); t.send("\r", 0.6)
     t.send("sk-test-secret", 0.4); t.send("\r", 1.0)               # a key: to a file of its own
-    # checked first: nothing listens there, which is said, and kept anyway (the first button)
+    # checked first: nothing listens there, which is said, and kept anyway (the first button); with no list of
+    # models from it, the model's name is typed (a server that answers gives its list to choose from)
     for _ in range(50):
         if "does not answer" in t.text():
             break
         time.sleep(0.2)
     assert "does not answer" in t.text() and "Keep it as it is" in t.text(), t.text()
     t.send("\r", 1.0)
+    assert "Model name there" in t.text(), t.text()
+    t.send("my-model", 0.4); t.send("\r", 1.0)
     # the last writes may come later on a busy computer (the CI runner once read the file before them)
     for _ in range(25):
         s = open(settings_path(), encoding="utf-8").read()
@@ -346,9 +350,9 @@ def test_set_up_grammar_offers_the_cloud_services_by_name(editor, make_file):
     t.send(alt("t"), 0.8); t.send("u", 1.5)
     t.send(DOWN * 3, 0.3); t.send("\r", 0.8)                      # cloud service
     text = t.text()
-    for service in ("Anthropic Claude", "OpenAI", "Google Gemini", "DeepSeek"):
+    for service in ("OpenAI", "Claude (Anthropic)", "Gemini (Google)", "DeepSeek"):
         assert service in text, text
-    t.send("\r", 0.8)                                             # Anthropic Claude
+    t.send(DOWN + "\r", 0.8)                                      # Claude (Anthropic), second as in the installer
     assert "console.anthropic.com" in t.text(), t.text()
     t.send(ESC, 0.6)
     assert "console.anthropic.com" not in t.text(), t.text()
@@ -392,10 +396,38 @@ def test_ollama_lists_its_models_and_one_is_chosen(editor, make_file, monkeypatc
         t.send(DOWN, 0.3); t.send("\r", 1.5)                      # Ollama
         text = t.text()
         assert "gemma3:4b" in text and "qwen3:8b" in text and "nomic-embed" not in text, text
-        t.send(DOWN, 0.3); t.send("\r", 1.0)                      # qwen3:8b
+        # the tested families first, the best of them recommended: qwen3:8b before gemma3:4b
+        assert text.index("qwen3:8b") < text.index("gemma3:4b") and "recommended" in text, text
+        t.send("\r", 1.0)                                         # qwen3:8b, the first
         s = open(settings_path(), encoding="utf-8").read()
         assert f'"llmServer": "http://127.0.0.1:{fake.port}/v1"' in s and '"llmServerModel": "qwen3:8b"' in s, s
         assert '"llmModel": "server"' in s and '"grammar": ["llm"]' in s, s
+    finally:
+        fake.close()
+
+
+def test_another_model_server_lists_its_models_to_choose_from(editor, make_file):
+    # its address and key, then the models it has as a list, as for Ollama: the name was typed before, and a wrong one
+    # answered with the list (11 December 2026)
+    fake = FakeOllama()
+    try:
+        os.makedirs(os.environ["BLUEEDIT_CONFIG_DIR"], exist_ok=True)
+        with open(settings_path(), "w", encoding="utf-8") as f:
+            f.write('{ "llmServer": "http://127.0.0.1:%d/v1" }\n' % fake.port)
+        t = editor(make_file("a.txt", "hello\n"))
+        t.send(alt("t"), 0.8); t.send("u", 1.5)
+        t.send(DOWN * 4, 0.3); t.send("\r", 0.8)                  # another model server
+        t.send("\r", 0.6)                                         # its address, kept from the settings
+        t.send("\r", 1.5)                                         # no key
+        text = t.text()
+        assert "gemma3:4b" in text and "qwen3:8b" in text and "Model name there" not in text, text
+        t.send("\r", 1.0)                                         # qwen3:8b, first as recommended
+        for _ in range(25):
+            s = open(settings_path(), encoding="utf-8").read()
+            if '"grammar": ["llm"]' in s:
+                break
+            time.sleep(0.2)
+        assert '"llmServerModel": "qwen3:8b"' in s and '"llmModel": "server"' in s, s
     finally:
         fake.close()
 

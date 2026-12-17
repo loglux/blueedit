@@ -103,6 +103,8 @@ en.Recommended=recommended
 ru.Recommended=рекомендуется
 en.Needs=needs ~%1 GB of video memory
 ru.Needs=нужно ~%1 ГБ видеопамяти
+en.Installed=installed already: not fetched again
+ru.Installed=уже установлено, не скачивается
 en.qwen3_8b=Qwen3 8B, 4.7 GB
 ru.qwen3_8b=Qwen3 8B, 4,7 ГБ
 en.qwen3_8b_note=Qwen3 8B: many languages; wants ~6 GB of video memory; Apache 2.0.
@@ -415,6 +417,17 @@ begin
     end;
 end;
 
+{ be.exe --video-card says "installed NAME" for what is there already: a new version over the old does not fetch it
+  again (loglux/blueedit#1) }
+function IsInstalled(Lines: TArrayOfString; Name: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+    if Lines[I] = 'installed ' + Name then Result := True;
+end;
+
 { A model server: a line of the list (its caption and note are the messages Message and Message + 'Note'). }
 procedure AddServer(Name, Message: string);
 begin
@@ -464,9 +477,11 @@ begin
 
   GrammarList.AddGroup(CustomMessage('GroupRules'), '', 0, nil);
   Remember('', '');
-  GrammarList.AddCheckBox(CustomMessage('Harper'), CustomMessage('HarperSize'), 0, False, True, False, False, nil);
+  if IsInstalled(Lines, 'harper') then Sub := CustomMessage('Installed') else Sub := CustomMessage('HarperSize');
+  GrammarList.AddCheckBox(CustomMessage('Harper'), Sub, 0, False, True, False, False, nil);
   Remember('harper', CustomMessage('HarperNote'));
-  GrammarList.AddCheckBox(CustomMessage('LanguageTool'), CustomMessage('LanguageToolSize'), 0, False, True, False, False, nil);
+  if IsInstalled(Lines, 'languagetool') then Sub := CustomMessage('Installed') else Sub := CustomMessage('LanguageToolSize');
+  GrammarList.AddCheckBox(CustomMessage('LanguageTool'), Sub, 0, False, True, False, False, nil);
   Remember('languagetool', CustomMessage('LanguageToolNote'));
   GrammarList.AddGroup(CustomMessage('GroupModel'), Sub, 0, nil);
   Remember('', CustomMessage('ModelGroupNote'));
@@ -484,7 +499,8 @@ begin
     { a model the card has too little memory for (or no card) is shown greyed with what it needs; the card not
       checked: every model may be chosen, as in the editor }
     Need := Answer(Lines, 'needs ' + Name + ' ');
-    if Need <> '' then Sub := FmtMessage(CustomMessage('Needs'), [Need])
+    if IsInstalled(Lines, Name) then Sub := CustomMessage('Installed')
+    else if Need <> '' then Sub := FmtMessage(CustomMessage('Needs'), [Need])
     else if Name = Best then Sub := CustomMessage('Recommended')
     else Sub := '';
     GrammarList.AddRadioButton(CustomMessage(Task), Sub, 0, False, Need = '', nil);

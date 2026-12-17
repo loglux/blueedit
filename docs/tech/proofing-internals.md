@@ -770,6 +770,30 @@ see each other's work. The download, checksum and unpacking are `CodeTools`' (To
 
 Decisions:
 
+- **The set-up walked as a new user, 11 December 2026** (the real `be.exe` in a pseudo-console, settings in a folder of
+  its own, after a user's report of the installer's grammar page, loglux/blueedit#1). Changed then:
+  - the cloud services are named and ordered as in the installer (OpenAI, Claude (Anthropic), Gemini (Google),
+    DeepSeek); they were "Anthropic Claude, OpenAI, Google Gemini", so the list chosen from in the installer was not
+    the one met in the editor;
+  - Another model server asks the address and the key, then offers the models the server lists, as Ollama and the
+    cloud services do; the name was typed first, and a wrong one was answered with the list. Typed only when the
+    server gives none (not running yet, kept anyway). Its address offered is llama-server's `:8080`, as in the
+    installer: it was Ollama's `:11434`, which has a row of its own;
+  - Tools → Grammar checking no longer lists the browsers' proofreaders (Edge, Chrome, Chrome's model) unless they are
+    chosen in `settings.json`: experiments, English only, that Set up grammar checking does not offer. Showing them
+    when the browser is there was tried first: Edge and Chrome are on most computers, flags or not, so all three
+    stayed. The language model's row, with nothing set up, says to set it up instead of "local model in llama.cpp
+    (not installed)", which was wrong for Ollama or a cloud service;
+  - the welcome names the cloud services among the ways; a prompt's label longer than its window is wrapped inside
+    it (a key's ran past the frame).
+  Seen then and changed next (`RankModels`, `ModelRows`): the models of Ollama, LM Studio or a server were listed by
+  name, and Enter took the first (deepseek-llm, with gemma3 and qwen3 beside it). Now the families tested with BlueEdit
+  come first, in ProofingTools.Models' order, the first of them "recommended"; then the others by name; last those that
+  do not check text (for pictures, code, embeddings, a safety filter: `llava`, `-vision`, `coder`, `math`, `guard`…),
+  said so. A family counts whole: `qwen3.5` is another model, not tested, and was first taken for Qwen3. Also: Tools →
+  Grammar model says "none" with no model here and no server (it said "auto"); a short text window is as tall as its
+  text (the "no models" one took the screen); "Asking … for its models" no longer stays in the status line; the
+  names' column is as wide as the longest name.
 - **No default model.** The list shows each model's size and licence and the user picks: the one best at Russian
   (YandexGPT 5 Lite) has Yandex's own licence, Gemma 3 Google's terms; Qwen3 8B (Apache 2.0) and Phi-4-mini (MIT) are
   open. A user asked for the choice (20 October 2026).

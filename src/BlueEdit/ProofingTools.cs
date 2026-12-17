@@ -64,7 +64,7 @@ static class ProofingTools
     const string LlamaBuild = "b11371";
 
     // Harper's language server, the version BlueEdit was tested with; the SHA-256 GitHub shows for each asset
-    const string HarperVersion = "v2.12.0";
+    public const string HarperVersion = "v2.12.0";
     const string HarperSha256Windows = "455f82163054ac54a489b01e64ec62916dec5560165074f756633fe3f53d994e";
     const string HarperSha256Linux = "da87a01c49e535d6d6157f388ffc87edd9d4065fe04cc13b7a10b227defb1ba7";
 
@@ -75,6 +75,21 @@ static class ProofingTools
     public static bool HasModel(Homes h, Model m) => File.Exists(Path.Combine(h.Llm, "models", m.File));
     public static bool HasHarper(Homes h) => File.Exists(Path.Combine(h.Harper, Exe("harper-ls")));
     public static bool HasLanguageTool(Homes h) => LanguageToolChecker.InstalledIn(h.LanguageTool);
+
+    // Harper's version, written beside harper-ls once it is installed: a newer BlueEdit that pins a newer Harper fetches it
+    static string HarperStamp(Homes h) => Path.Combine(h.Harper, "harper-ls.version");
+
+    /// <summary>Whether a part of --install-proofing is there already, so that installing BlueEdit again (a new version over
+    /// the old) does not fetch gigabytes again (loglux/blueedit#1): a model or a dictionary is put in place only whole and
+    /// checked; Harper counts only at the version BlueEdit pins; LanguageTool (its stable release, ~530 MB) once it is there.</summary>
+    public static bool Installed(string part, Homes h) => part switch
+    {
+        "languagetool" => HasLanguageTool(h),
+        "harper" => HasHarper(h) && File.Exists(HarperStamp(h)) && File.ReadAllText(HarperStamp(h)).Trim() == HarperVersion,
+        "llama" => HasLlama(h),
+        _ => Models.FirstOrDefault(m => m.Key == part) is { } m ? HasModel(h, m)
+            : Dictionaries.FirstOrDefault(d => d.Tag.Equals(part, StringComparison.OrdinalIgnoreCase)) is { } d && HasDictionary(h, d),
+    };
 
     // ---------- the video card: which llama.cpp build ----------
 
@@ -434,6 +449,7 @@ static class ProofingTools
         Directory.Delete(tmp, true);
         await EnsureVcRuntime(h.Harper, say, ct);
         if (Check(Path.Combine(h.Harper, Exe("harper-ls")), "--version") is { } error) throw new InvalidOperationException("harper-ls does not start: " + error);
+        File.WriteAllText(HarperStamp(h), HarperVersion);
     }
 
     static async Task InstallLlama(Homes h, Action<string> say, CancellationToken ct)

@@ -253,8 +253,8 @@ Each answered and found the error in an English and a Russian paragraph through 
 2026, in 1 to 2.5 s (`CloudCheck`, `docs/tech/proofing-internals.md`); how well each does over many texts was measured by
 the plugin ([its docs/servers.md](https://github.com/loglux/obsidian-blueproof/blob/main/docs/servers.md)). Any other service with an API like OpenAI's may work too; what it refuses, the
 editor learns from its answers. **Tools → Set up grammar checking → Another model server** checks the server before
-keeping it (its list of models: whether it answers, takes the key, has the model) and says what is wrong, keeping it
-anyway if asked to. With no model named (the installer names none for Ollama, LM Studio and llama-server) the editor
+keeping it (its list of models: whether it answers, takes the key) and says what is wrong, keeping it anyway if asked
+to; then its model is chosen from that list (typed only when it gives none). With no model named (the installer names none for Ollama, LM Studio and llama-server) the editor
 takes the one the server lists first; **Tools → Grammar model** chooses another. A key file of several lines (two keys)
 gives its first line. A key refused is said
 as such; at a service's limit of requests the status line says until when, nothing is sent till then, and the

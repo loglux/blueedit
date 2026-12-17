@@ -114,7 +114,7 @@ sealed partial class App
                 "",
                 spelling,
                 T("Grammar and style checking is not set up: a language model (here, in"),
-                T("Ollama or LM Studio), LanguageTool or Harper, installed when you pick it."),
+                T("Ollama, LM Studio or a cloud service), LanguageTool or Harper, set up when you pick it."),
                 "",
                 T("Shown once; all of this is in the Tools menu later."));
             int choice = Dialogs.Ask(app, T("Welcome to BlueEdit"), message, [T("Begin"), T("Grammar..."), T("Language...")], 0);

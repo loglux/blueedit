@@ -88,6 +88,13 @@ Silent install, e.g. for scripts: `blueedit-…-setup.exe /VERYSILENT /SUPPRESSM
 `be --install-proofing`'s names and turns them on; no video card check, and no model server: its key would be on the
 command line).
 
+**A new version over the old** fetches nothing that is there already (loglux/blueedit#1: Gemma was downloaded
+again on an update). `be --video-card` also says `installed NAME` for each model, Harper and LanguageTool in place, and the
+page shows "installed already: not fetched again" in place of the size; `be --install-proofing` skips them. A model or a
+dictionary is put in place only whole and checked against its SHA-256, so its file being there is enough; Harper counts
+only at the version BlueEdit pins (`harper-ls.version` beside it), so a BlueEdit with a newer Harper still fetches it;
+LanguageTool counts once it is there. The choice itself is not changed: "None" stays the default, as on a first install.
+
 ## Why this way
 
 - **Inno Setup, not MSI or MSIX.** A tasks page with groups and one-of-several choices (the models), running a program

@@ -59,6 +59,19 @@ public class WidgetTests
         Assert.Contains("Enter = OK    Esc = Cancel", all);
     }
 
+    [Fact]
+    public void A_prompts_long_label_is_wrapped_inside_its_frame()
+    {
+        // a key's label ran past the window's right edge (11 December 2026)
+        const string label = "Ключ API (platform.openai.com; подойдут и env:ИМЯ, file:ПУТЬ), хранится отдельно, зашифрованным для этой учётной записи:";
+        var term = new FakeTerminal().Keys(Esc);
+        new TuiApp(term).RunModal(new PromptDialog("OpenAI", label));
+        var rows = term.All().Split('\n');
+        var withText = rows.Where(r => r.Contains("Ключ API", StringComparison.Ordinal) || r.Contains("зашифрованным", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, withText.Count);
+        Assert.All(withText, r => Assert.EndsWith("┃", r.TrimEnd(), StringComparison.Ordinal));
+    }
+
     // ---------- buttons ----------
     static ButtonDialog Unsaved() => new("Unsaved changes", "Save changes to a.txt?", new[] { "Save", "Discard", "Cancel" }, 2);
 

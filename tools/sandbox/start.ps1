@@ -16,7 +16,8 @@
 .EXAMPLE
   .\tools\sandbox\start.ps1
 #>
-param([int]$TimeoutMinutes = 30, [switch]$Newcomer, [switch]$Dialogs, [switch]$Installer, [switch]$Images)
+param([int]$TimeoutMinutes = 30, [switch]$Newcomer, [switch]$Dialogs, [switch]$Installer, [switch]$Images,
+    [string]$Setup)    # with -Installer: this installer (a release's, downloaded) instead of one built from here
 $ErrorActionPreference = 'Stop'
 $repoTools = Split-Path $PSScriptRoot
 $work = Join-Path ([IO.Path]::GetTempPath()) 'blueedit-sandbox'
@@ -46,7 +47,8 @@ if ($Newcomer -or $Dialogs -or $Installer -or $Images) {
     New-Item -ItemType Directory $release | Out-Null
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath (Join-Path $release 'blueedit-dev-win-x64.zip')
     # the installer as the release workflow makes it (tools/installer)
-    if ($Installer) { & (Join-Path $repoTools 'installer\build.ps1') -Source $build -Output $release | Out-Null }
+    if ($Installer -and $Setup) { Copy-Item $Setup $release }
+    elseif ($Installer) { & (Join-Path $repoTools 'installer\build.ps1') -Source $build -Output $release | Out-Null }
     if ($Images) {
         Copy-Item (Join-Path $build 'be.exe') $release
         dotnet publish (Join-Path $repo 'src\MathImages') -c Release -r win-x64 --self-contained false -o (Join-Path $release 'mathimages') -nologo -v q

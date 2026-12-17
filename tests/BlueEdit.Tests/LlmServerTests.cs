@@ -329,6 +329,24 @@ public class LlmServerTests
     public void Only_models_that_write_text_are_listed(string id, bool listed) => Assert.Equal(listed, LlmServer.IsTextModel(id));
 
     [Fact]
+    public void A_servers_models_come_tested_first_then_by_name_then_those_for_pictures_or_code()
+    {
+        // what an Ollama listed on 11 December 2026, Enter taking deepseek-llm, the first by name
+        string[] listed = ["deepseek-llm:latest", "gemma3:12b", "gemma3:latest", "llava:13b", "llama3.2-vision:latest",
+            "hf.co/QuantFactory/deepseek-math-7b-instruct-GGUF:Q8_0", "qwen3:8b", "phi4-mini-reasoning:latest", "llama3.1:latest",
+            "hf.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF:Q4_K_M"];
+        var ranked = App.RankModels(listed);
+        Assert.Equal(["qwen3:8b", "gemma3:12b", "gemma3:latest", "hf.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF:Q4_K_M"], ranked.Take(4));
+        Assert.Equal(["deepseek-llm:latest", "llama3.1:latest", "phi4-mini-reasoning:latest"], ranked.Skip(4).Take(3));
+        Assert.All(ranked.Skip(7), m => Assert.Equal(App.ModelKind.NotForText, App.KindOf(m)));
+        Assert.Equal(App.ModelKind.Tested, App.KindOf("hf.co/someone/Qwen3-8B-GGUF:Q4_K_M"));
+        // a family whole: Qwen3.5 is another model, not tested
+        Assert.Equal(App.ModelKind.Other, App.KindOf("qwen3.5:9b"));
+        Assert.Equal(App.ModelKind.Tested, App.KindOf("qwen3:14b"));
+        Assert.Equal(App.ModelKind.NotForText, App.KindOf("gpt-oss-safeguard:latest"));
+    }
+
+    [Fact]
     public void A_cloud_service_offers_its_recommended_model_first_and_once()
     {
         Assert.Equal(["claude-haiku-5-5", "claude-opus-5-5", "claude-sonnet-5-5"],

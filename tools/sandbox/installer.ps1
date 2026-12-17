@@ -18,6 +18,36 @@ public static class Win {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr lParam);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder s, int n);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr w, ref RECT r);
+    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT p);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(int flags, int x, int y, int data, IntPtr extra);
+    // the visible child windows of the window in front with a class name
+    public static System.Collections.Generic.List<IntPtr> Children(string cls) {
+        var found = new System.Collections.Generic.List<IntPtr>();
+        EnumChildWindows(GetForegroundWindow(), (h, l) => {
+            var s = new System.Text.StringBuilder(256); GetClassName(h, s, 256);
+            if (s.ToString() == cls && IsWindowVisible(h)) found.Add(h);
+            return true; }, IntPtr.Zero);
+        return found;
+    }
+    public static string Text(IntPtr h) { var s = new System.Text.StringBuilder(1024); GetWindowText(h, s, 1024); return s.ToString(); }
+    // a real left click on line i of a list box (LB_GETITEMRECT), near its left end where the box or circle is
+    public static bool ClickItem(IntPtr list, int i) {
+        var r = new RECT();
+        if ((int)SendMessage(list, 0x0198, (IntPtr)i, ref r) == -1) return false;
+        var p = new POINT { X = r.Left + 12, Y = (r.Top + r.Bottom) / 2 };
+        ClientToScreen(list, ref p);
+        SetCursorPos(p.X, p.Y);
+        mouse_event(0x0002, 0, 0, 0, IntPtr.Zero); mouse_event(0x0004, 0, 0, 0, IntPtr.Zero);
+        return true;
+    }
 }
 '@
 # the screen is scaled: without this a window's rectangle comes in other units than the screen's pixels
@@ -75,7 +105,19 @@ Check 'the defaults put in the formula pictures module' (Test-Path (Join-Path $e
 
 "`n== silent install: PATH, Open with, Harper"
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /TASKS="path,openwith" /GRAMMAR=harper /LOG=C:\out\setup.log' -PassThru -Wait
+$p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /TASKS="path,openwith" /GRAMMAR=harper /LOG=C:\out\setup.log' -PassThru
+# 11 December 2026 this once hung at "Microsoft Visual C++ runtime: unpacking..." (51 s in the runs before): past
+# 4 minutes what is running and what the unpacking left are written down, then it is stopped and the run goes on
+if (-not $p.WaitForExit(240000)) {
+    "  STUCK after 240 s; running:"
+    Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'be.exe', 'expand.exe', 'harper-ls.exe', 'conhost.exe' -or $_.Name -like 'is-*' -or $_.Name -like '*setup*' } |
+        ForEach-Object { "    $($_.ProcessId) $($_.Name): $($_.CommandLine)" }
+    $vc = Join-Path $env:LOCALAPPDATA 'BlueEdit\tools\.vcredist'
+    "  in $vc :"
+    Get-ChildItem $vc -Recurse -ErrorAction SilentlyContinue | ForEach-Object { "    $($_.FullName.Substring($vc.Length)) $($_.Length)" } | Select-Object -First 80
+    Get-Process be, expand -ErrorAction SilentlyContinue | Stop-Process -Force
+    $p.WaitForExit(30000) | Out-Null
+}
 "  exit code $($p.ExitCode), $([int]$sw.Elapsed.TotalSeconds) s"
 $app = Join-Path $env:LOCALAPPDATA 'Programs\BlueEdit'
 Check "be.exe in $app" (Test-Path "$app\be.exe")
@@ -159,6 +201,11 @@ while ((Test-Path "$app\be.exe") -and $sw.Elapsed.TotalSeconds -lt 60) { Start-S
 Start-Sleep 2
 Remove-Item $settings -ErrorAction SilentlyContinue
 $env:BLUEEDIT_VIDEO_CARD = '8188 NVIDIA GeForce RTX 4060'
+# loglux/blueedit#1: a model there already (as after an earlier install) is marked on the page, not fetched again;
+# Harper, fetched by the first install above, is marked too
+$fakeModel = Join-Path $env:LOCALAPPDATA 'BlueEdit\llm\models\google_gemma-3-4b-it-Q4_K_M.gguf'
+New-Item -ItemType Directory -Force (Split-Path $fakeModel) | Out-Null
+Set-Content $fakeModel 'stand-in'
 $p = Start-Process $setup '/LANG=ru' -PassThru
 Start-Sleep 4
 [void]$shell.AppActivate($p.Id)
@@ -209,6 +256,7 @@ Start-Sleep 5
 [Windows.Forms.SendKeys]::SendWait('{END}{UP 2} {ENTER}')
 Shot 'ru-14-server-ollama' 1500
 CloseSetup $p
+Remove-Item $fakeModel
 
 # loglux/blueedit#1: the models and the servers are one choice. A model, then a server: the model goes to "None";
 # then a model again: the server goes, and Next skips the address page (the ready page comes)
@@ -229,6 +277,59 @@ Shot 'ru-17-model-ticked-server-off' 800
 [Windows.Forms.SendKeys]::SendWait('{ENTER}')
 Shot 'ru-18-next-skips-the-address' 1500
 CloseSetup $p
+
+# The same with the mouse, as a person does it (loglux/blueedit#1 was clicked), in both languages; and the heading's
+# own check box. The lines of the list: 4 None, 9 Phi-4 mini, 10 the heading "Or a model somewhere else", 11 OpenAI,
+# 16 Ollama. The page after the grammar one is read from its edit boxes: the address page has the server's address.
+function AddressShown { [Win]::Children('TEdit') + [Win]::Children('TNewEdit') | ForEach-Object { [Win]::Text($_) } | Where-Object { $_ -like 'http*' } }
+foreach ($lang in 'ru', 'en') {
+    "`n== the mouse on the grammar page ($lang): a model, a server, a model again; then the heading (closed without installing)"
+    $p = Start-Process $setup "/LANG=$lang" -PassThru
+    Start-Sleep 4
+    [void]$shell.AppActivate($p.Id)
+    [Windows.Forms.SendKeys]::SendWait('{TAB}{UP}{ENTER}')
+    Start-Sleep 1
+    [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+    Start-Sleep 5
+    $list = [Win]::Children('TNewCheckListBox') | Select-Object -First 1
+    Check "the grammar list found ($lang)" ([bool]$list)
+    if ($list) {
+        [Windows.Forms.SendKeys]::SendWait('{END}')       # the models and the servers in view
+        Start-Sleep -Milliseconds 500
+        [void][Win]::ClickItem($list, 9); Start-Sleep -Milliseconds 500
+        [void][Win]::ClickItem($list, 16)
+        Shot "$lang-mouse-1-server-model-none" 800
+        [void][Win]::ClickItem($list, 9)
+        Shot "$lang-mouse-2-model-server-off" 800
+        [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+        Start-Sleep 2
+        $shown = AddressShown
+        Check "a model clicked after a server: Next skips the address page ($lang)" (-not $shown)
+        Shot "$lang-mouse-3-ready" 300
+    }
+    CloseSetup $p
+    # the heading's check box, in a new start: ticked, it ticks its first server
+    $p = Start-Process $setup "/LANG=$lang" -PassThru
+    Start-Sleep 4
+    [void]$shell.AppActivate($p.Id)
+    [Windows.Forms.SendKeys]::SendWait('{TAB}{UP}{ENTER}')
+    Start-Sleep 1
+    [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+    Start-Sleep 5
+    $list = [Win]::Children('TNewCheckListBox') | Select-Object -First 1
+    if ($list) {
+        [Windows.Forms.SendKeys]::SendWait('{END}')
+        Start-Sleep -Milliseconds 500
+        [void][Win]::ClickItem($list, 10)
+        Shot "$lang-mouse-4-heading-ticked" 800
+        [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+        Start-Sleep 2
+        $shown = AddressShown
+        Check "the heading clicked: its first server, OpenAI, comes next (${lang}: $shown)" (($shown -join ' ') -like '*api.openai.com*')
+        Shot "$lang-mouse-5-address-openai" 300
+    }
+    CloseSetup $p
+}
 $env:BLUEEDIT_VIDEO_CARD = $null
 
 "`n$failures failure(s)"

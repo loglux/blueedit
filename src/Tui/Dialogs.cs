@@ -12,11 +12,15 @@ public sealed class PromptDialog(string title, string label, string initial = ""
 
     protected internal override void Draw(Screen s, Theme t)
     {
-        var r = Tui.Draw.Centered(s, 50, 7, title);
+        // a label longer than the window is wrapped inside it, the window as wide as the screen lets it be: a key's
+        // label ran past the frame ("API key (platform.openai.com; env:NAME or file:PATH also do):", 11 December 2026)
+        int w = Math.Min(Math.Max(50, Math.Min(label.Length + 4, 76)), Math.Max(20, s.Width - 4));
+        var lines = Tui.Draw.Wrap(label, w - 4);
+        var r = Tui.Draw.Centered(s, w, 6 + lines.Count, title);
         Tui.Draw.Box(s, r, title, t.Dialog, t.DialogTitle);
-        s.Text(r.X + 2, r.Y + 1, label, t.Dialog);
-        _caret = _input.Draw(s, r.X + 2, r.Y + 2, r.W - 4, t.Input);
-        s.Text(r.X + 2, r.Y + 4, Strings.T("Enter = OK    Esc = Cancel"), t.Dialog);
+        for (int i = 0; i < lines.Count; i++) s.Text(r.X + 2, r.Y + 1 + i, lines[i], t.Dialog);
+        _caret = _input.Draw(s, r.X + 2, r.Y + 1 + lines.Count, r.W - 4, t.Input);
+        s.Text(r.X + 2, r.Y + 3 + lines.Count, Strings.T("Enter = OK    Esc = Cancel"), t.Dialog);
         Tui.Draw.Shadow(s, r, t.Shadow);
     }
 
@@ -581,7 +585,9 @@ public sealed class TextDialog : ListDialog
     public TextDialog(string title, IReadOnlyList<string> lines) : base(title, lines) => List.ShowSelection = false;
 
     protected override string Hint => Strings.T("Up/Down, PgUp/PgDn scroll     Esc closes");
-    protected override (double W, double H) Size => (0.92, 0.9);
+    // a short text as tall as it is (the frame, the text, the line of keys) and as wide as its longest line; a long
+    // one most of the screen. Always most of the screen made "No models", three lines, a window of thirty rows.
+    protected override (double W, double H) Size => List.Items.Count <= 20 ? (0.5, List.Items.Count + 3) : (0.92, 0.9);
     protected override void OnActivated(int index) => Closed = true;
 
     // scrolling a read-only page moves the view, not a highlighted row

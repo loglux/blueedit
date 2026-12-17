@@ -7,7 +7,7 @@ sealed partial class App
 
     internal static string LlmHome(Settings s) => s.LlmDir is { Length: > 0 } d ? d : LlmGrammarChecker.DefaultDir;
 
-    static ProofingTools.Homes ProofingHomes(Settings s) => new(LanguageToolHome(s), LlmHome(s), HarperChecker.DefaultHome, HunspellSpell.DefaultFolders().First());
+    internal static ProofingTools.Homes ProofingHomes(Settings s) => new(LanguageToolHome(s), LlmHome(s), HarperChecker.DefaultHome, HunspellSpell.DefaultFolders().First());
 
     void TurnOnGrammar(string engine)
     {
@@ -60,34 +60,57 @@ sealed partial class App
         InstallProofing([model.Key], model.Key, Use);
     }
 
-    // a model server at an address (Ollama, LM Studio, llama-server elsewhere, a cloud API): its address, model and key
+    // a model server at an address (llama-server elsewhere, a service with OpenAI's API): its address and key, then its
+    // model chosen from the list it gives, as for Ollama and the cloud services; typed only when it gives none. The
+    // name was typed first, and a wrong one answered with the list it had (seen walking the set-up as a new user,
+    // 11 December 2026). The address offered is llama-server's, as in the installer (Ollama has a row of its own).
     void SetUpModelServer()
     {
-        string address = settings.LlmServer.Length > 0 ? settings.LlmServer : "http://127.0.0.1:11434/v1", model = settings.LlmServerModel, key = settings.LlmApiKey;
+        string address = settings.LlmServer.Length > 0 ? settings.LlmServer : "http://127.0.0.1:8080/v1", model = settings.LlmServerModel, key = settings.LlmApiKey;
         while (true)
         {
             if (Dialogs.Prompt(app, T("Model server"), T("Address (OpenAI-compatible API):"), address) is not { Length: > 0 } a) return;
-            if (Dialogs.Prompt(app, T("Model server"), T("Model name there:"), model) is not { Length: > 0 } m) return;
             if (Dialogs.Prompt(app, T("Model server"), T("Key (empty: none; env:NAME reads a variable; kept in a file of its own):"), key) is not { } k) return;
-            (address, model, key) = (a.Trim(), m.Trim(), k.Trim());
+            (address, key) = (a.Trim(), k.Trim());
             // checked before it is kept (its list of models: free, a few seconds at most): a key mistyped or a server
             // not running is said now, not as a failure on the first paragraph; kept anyway if wanted (not running yet)
             Note(Tf("Asking {0}...", address));
             app.Render();
-            var (found, detail) = LlmServer.Probe(new LlmEndpoint(address, model, LlmEndpoint.KeyFrom(key)));
+            var endpoint = new LlmEndpoint(address, "", LlmEndpoint.KeyFrom(key));
+            var (found, detail) = LlmServer.Probe(endpoint);
+            var models = found == LlmServer.ProbeResult.Ok ? RankModels(LlmServer.ModelsAt(endpoint)) : [];
             Note("");
-            if (found == LlmServer.ProbeResult.Ok) break;
-            var host = new LlmEndpoint(address, model, null).Host;
+            if (found == LlmServer.ProbeResult.Ok)
+            {
+                if (models.Count == 0)
+                {
+                    if (Dialogs.Prompt(app, T("Model server"), T("Model name there:"), model) is not { Length: > 0 } m) return;
+                    model = m.Trim();
+                }
+                else
+                {
+                    int now = models.FindIndex(x => x.Equals(model, StringComparison.OrdinalIgnoreCase));
+                    var host = new LlmEndpoint(address, "", null).Host;
+                    if (Dialogs.Pick(app, Tf("{0}: the model for grammar checking", host), ModelRows(models), Math.Max(0, now), current: now) is not int pick) return;
+                    model = models[pick];
+                }
+                break;
+            }
             var why = found switch
             {
-                LlmServer.ProbeResult.Key => Tf("{0} did not take the key: {1}", host, detail),
-                LlmServer.ProbeResult.Unreachable => Tf("{0} does not answer: {1}", host, detail),
-                LlmServer.ProbeResult.Model => Tf("{0} has no model \"{1}\". It has: {2}", host, model, detail),
-                _ => Tf("{0} answered: {1}", host, detail),
+                LlmServer.ProbeResult.Key => Tf("{0} did not take the key: {1}", endpoint.Host, detail),
+                LlmServer.ProbeResult.Unreachable => Tf("{0} does not answer: {1}", endpoint.Host, detail),
+                _ => Tf("{0} answered: {1}", endpoint.Host, detail),
             };
             var choice = Dialogs.Ask(app, T("Model server"), why, [T("Keep it as it is"), T("Fix it"), T("Cancel")], 2);
-            if (choice == 0) break;
             if (choice == 2) return;
+            if (choice == 0)
+            {
+                // kept unchecked (not running yet): its model is typed, since it gave no list
+                if (Dialogs.Prompt(app, T("Model server"), T("Model name there:"), model) is not { Length: > 0 } m) return;
+                model = m.Trim();
+                break;
+            }
         }
         Settings.SetValue(Settings.FilePath, "llmServer", JsonString(address.Trim()));
         Settings.SetValue(Settings.FilePath, "llmServerModel", JsonString(model.Trim()));
@@ -97,13 +120,14 @@ sealed partial class App
         Note(Tf("Grammar: {0} on {1}; paragraphs are sent there", model.Trim(), address.Trim()));
     }
 
-    // The cloud services as the installer offers them (tools/installer/blueedit.iss, ServerDefaults): the address, the
-    // model the Obsidian plugin's benchmark recommends, and where a key is got
+    // The cloud services as the installer offers them (tools/installer/blueedit.iss, ServerDefaults), named and ordered
+    // as there, so one who chose in the installer finds the same list here: the address, the model the Obsidian
+    // plugin's benchmark recommends, and where a key is got
     internal static readonly (string Name, string Url, string Model, string KeyAt)[] CloudServices =
     [
-        ("Anthropic Claude", "https://api.anthropic.com/v1", "claude-haiku-5-5", "console.anthropic.com"),
         ("OpenAI", "https://api.openai.com/v1", "gpt-5.4-mini", "platform.openai.com"),
-        ("Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini-3.5-flash-lite", "aistudio.google.com"),
+        ("Claude (Anthropic)", "https://api.anthropic.com/v1", "claude-haiku-5-5", "console.anthropic.com"),
+        ("Gemini (Google)", "https://generativelanguage.googleapis.com/v1beta", "gemini-3.5-flash-lite", "aistudio.google.com"),
         ("DeepSeek", "https://api.deepseek.com/v1", "deepseek-flash", "platform.deepseek.com"),
     ];
 
@@ -113,6 +137,49 @@ sealed partial class App
         listed.Where(m => !m.Equals(recommended, StringComparison.OrdinalIgnoreCase)
                 && !m.StartsWith(recommended + "-", StringComparison.OrdinalIgnoreCase))
             .Prepend(recommended).ToList();
+
+    // The models of a server of one's own (Ollama, LM Studio, llama-server), in an order to choose from: the families
+    // tested with BlueEdit first, in ProofingTools.Models' order (tools/proofbench: Qwen3, YandexGPT, Gemma 3,
+    // Phi-4-mini), then the others by name, then those made for pictures, code, embeddings or as a safety filter,
+    // which do not check grammar. They were listed by name only, and Enter took the first, which was deepseek-llm on a computer with
+    // gemma3 and qwen3 beside it (11 December 2026).
+    static readonly string[] TestedFamilies = ["qwen3", "yandexgpt", "gemma3", "phi4-mini"];
+    static readonly string[] NotForText = ["llava", "vision", "embed", "minilm", "coder", "math", "guard", "ocr", "whisper"];
+
+    internal enum ModelKind { Tested, Other, NotForText }
+
+    // which tested family a name is of, -1 for none: "hf.co/someone/Qwen3-8B-GGUF:Q4_K_M" → "qwen3-8b-gguf:q4_k_m", the
+    // family anywhere in it ("microsoft_phi-4-mini", "phi-4" written "phi4") but whole: "qwen3.5" or "qwen35" is
+    // another model, not tested (taken for Qwen3 and recommended on 11 December 2026)
+    static int FamilyOf(string model)
+    {
+        var name = model.ToLowerInvariant();
+        name = name[(name.LastIndexOf('/') + 1)..].Replace("phi-4", "phi4", StringComparison.Ordinal);
+        if (name.Contains("reasoning", StringComparison.Ordinal)) return -1;
+        return Array.FindIndex(TestedFamilies, f => name.IndexOf(f, StringComparison.Ordinal) is var at and >= 0
+            && (at + f.Length == name.Length || name[at + f.Length] is ':' or '-' or '_'));
+    }
+
+    internal static ModelKind KindOf(string model)
+    {
+        var name = model.ToLowerInvariant();
+        if (NotForText.Any(w => name[(name.LastIndexOf('/') + 1)..].Contains(w, StringComparison.Ordinal))) return ModelKind.NotForText;
+        return FamilyOf(model) >= 0 ? ModelKind.Tested : ModelKind.Other;
+    }
+
+    internal static List<string> RankModels(IEnumerable<string> models) =>
+        models.OrderBy(KindOf).ThenBy(m => KindOf(m) == ModelKind.Tested ? FamilyOf(m) : 0)
+            .ThenBy(m => m, StringComparer.OrdinalIgnoreCase).ToList();
+
+    // the rows of such a list: the first tested one "recommended", the ones that do not check text (for pictures, code,
+    // embeddings, a safety filter) said so; the names in a column as wide as the longest (a long hf.co/… name broke it)
+    static List<string> ModelRows(List<string> ranked, string? after = null)
+    {
+        int width = ranked.Count == 0 ? 0 : ranked.Max(m => m.Length) + 2;
+        return ranked.Select((m, i) => m.PadRight(width) + (after ?? "")
+            + (i == 0 && KindOf(m) == ModelKind.Tested ? "  " + T("(recommended)")
+               : KindOf(m) == ModelKind.NotForText ? "  " + T("(not for checking text)") : "")).ToList();
+    }
 
     // Set up grammar checking > Cloud service: the service chosen from a list, its key typed, its models listed from
     // the service itself and one chosen; no address or model name to type
@@ -166,13 +233,13 @@ sealed partial class App
         Note(Tf("Asking {0} for its models...", name));
         app.Render();
         // embedding models (nomic-embed-text, all-minilm) cannot write text
-        var models = LlmServer.ModelsAt(new LlmEndpoint(url, "", null))
-            .Where(m => !m.Contains("embed", StringComparison.OrdinalIgnoreCase) && !m.Contains("minilm", StringComparison.OrdinalIgnoreCase)).ToList();
+        var models = RankModels(LlmServer.ModelsAt(new LlmEndpoint(url, "", null))
+            .Where(m => !m.Contains("embed", StringComparison.OrdinalIgnoreCase) && !m.Contains("minilm", StringComparison.OrdinalIgnoreCase)));
         Note("");
         if (models.Count == 0) { Dialogs.ShowText(app, name, help); return; }
         bool same = settings.LlmModel == "server" && settings.LlmServer.TrimEnd('/') == url;
         int now = same ? models.IndexOf(settings.LlmServerModel) : -1;
-        if (Dialogs.Pick(app, Tf("{0}: the model for grammar checking", name), models, Math.Max(0, now), current: now) is not int i) return;
+        if (Dialogs.Pick(app, Tf("{0}: the model for grammar checking", name), ModelRows(models), Math.Max(0, now), current: now) is not int i) return;
         Settings.SetValue(Settings.FilePath, "llmServer", JsonString(url));
         Settings.SetValue(Settings.FilePath, "llmServerModel", JsonString(models[i]));
         Settings.SetValue(Settings.FilePath, "llmApiKey", JsonString(LlmEndpoint.SaveKey("")));
@@ -231,8 +298,8 @@ sealed partial class App
                 + Have(ProofingTools.HasLlama(h))),
             Row("Ollama", T("a program for models (ollama.com); its models are listed")),
             Row("LM Studio", T("a program for models (lmstudio.ai); its models are listed")),
-            Row(T("Cloud service"), T("Claude, OpenAI, Gemini, DeepSeek: with a key; the text leaves the computer")),
-            Row(T("Another model server"), T("an address: llama-server on the network, any OpenAI-compatible API")),
+            Row(T("Cloud service"), T("OpenAI, Claude, Gemini, DeepSeek: with a key; the text leaves the computer")),
+            Row(T("Another model server"), T("an address and maybe a key: llama-server on the network, another service with OpenAI's API")),
             Row("LanguageTool", T("rules for 31 languages; no video card (Java, ~530 MB)")) + Have(ProofingTools.HasLanguageTool(h)),
             Row("Harper", T("fast rules for English; no video card (~60 MB)")) + Have(ProofingTools.HasHarper(h)),
         };
@@ -354,20 +421,31 @@ sealed partial class App
         int nameWidth = new[] { "LanguageTool", T("Language model"), "Edge", "Harper", "Chrome", T("Chrome model") }.Max(x => x.Length) + 2;
         string Line(string what, string note) => what.PadRight(nameWidth) + note;
         string Missing(bool installed) => installed ? "" : "   " + T("(not installed)");
-        var items = new[]
+        // a row per checker, in Settings.GrammarEngines' order; the not-installed note, except for the language model, whose
+        // row says what to do instead (it was "local model in llama.cpp (not installed)", though Ollama or a cloud service
+        // takes the same row: seen walking the set-up as a new user, 11 December 2026)
+        var rows = new[]
         {
             Line("LanguageTool", T("rules for many languages, explains each finding")) + Missing(ltInstalled),
             Line(T("Language model"), settings.LlmModel == "server" && RemoteLlm(settings) is { } r ? Tf("{0} on {1} (Tools > Grammar model)", r.Model, r.Host)
-                : model != null ? Tf("{0} (Tools > Grammar model)", LlmGrammarChecker.DisplayName(model)) : T("local model in llama.cpp")) + Missing(llmInstalled),
+                : model != null ? Tf("{0} (Tools > Grammar model)", LlmGrammarChecker.DisplayName(model))
+                : llmInstalled ? T("local model in llama.cpp") : T("not set up yet: Tools > Set up grammar checking")),
             Line("Edge", T("Edge's built-in proofreader, English only (experimental)")) + Missing(edgeInstalled),
             Line("Harper", T("fast rules for English, British or American by the language")) + Missing(harperInstalled),
             Line("Chrome", T("Chrome's built-in proofreader, English only (its flags on)")) + Missing(chromeInstalled),
             Line(T("Chrome model"), T("the same model without Chrome (LiteRT-LM), English, no GPU")) + Missing(chromeModelInstalled),
         };
+        // the browsers' proofreaders are experiments (English only; Edge Canary, Chrome's flags): shown only when chosen
+        // (in settings.json, "grammar"), not to everyone as checkers Set up grammar checking does not offer. Shown when
+        // the browser is there was tried first: Edge and Chrome are on most computers, flags or not, so all three stayed
+        bool[] experimental = [false, false, true, false, true, true];
+        var shown = Enumerable.Range(0, rows.Length)
+            .Where(k => !experimental[k] || settings.Grammar.Contains(Settings.GrammarEngines[k])).ToArray();
+        var items = shown.Select(k => rows[k]).ToArray();
         // one checker at a time by default (a choice, like a switch); the last line allows several, their findings together
         int together = items.Length;
         items = items.Append(T("Several at once (their findings shown together)")).ToArray();
-        var initial = Settings.GrammarEngines.Select(e => settings.Grammar.Contains(e)).Append(settings.GrammarTogether || settings.Grammar.Count > 1).ToArray();
+        var initial = shown.Select(k => settings.Grammar.Contains(Settings.GrammarEngines[k])).Append(settings.GrammarTogether || settings.Grammar.Count > 1).ToArray();
         void Flip(bool[] on, int i)
         {
             on[i] = !on[i];
@@ -380,7 +458,11 @@ sealed partial class App
         }
         var d = app.RunModal(new CheckListDialog(T("Grammar checking"), items, initial, hint: T("Space on/off   Enter OK   Esc cancel   (none = off)"), flip: Flip,
             radio: (on, i) => i < together && !on[together]));
-        if (d.Checked is not { } c) return;
+        if (d.Checked is not { } ticked) return;
+        // back to the engines' order: c[k] for engine k, a hidden one off
+        var c = new bool[rows.Length + 1];
+        for (int i = 0; i < shown.Length; i++) c[shown[i]] = ticked[i];
+        bool severalAtOnce = ticked[together];
         var missing = new List<string>();
         if (c[0] && !ltInstalled) missing.AddRange(new[] { "  " + Tf("LanguageTool needs, in {0}:", ltHome), "    jre\\            " + T("Java 21 JRE (e.g. the Eclipse Temurin zip)"), "    languagetool\\   " + T("LanguageTool-stable.zip from languagetool.org"), "" });
         if (c[1] && !llmInstalled) missing.AddRange(new[] { "  " + Tf("The language model needs, in {0}:", llmHome), "    bin\\            " + T("llama.cpp for Windows (the CUDA or Vulkan zip from its GitHub releases)"), "    models\\         " + T("a .gguf model, e.g. Gemma 3 12B or Phi-4-mini (Q4_K_M)"), "" });
@@ -396,7 +478,7 @@ sealed partial class App
         }
         var picked = Settings.GrammarEngines.Where((_, i) => c[i]).ToList();
         Settings.SetValue(Settings.FilePath, "grammar", picked.Count == 0 ? "\"off\"" : "[" + string.Join(", ", picked.Select(p => $"\"{p}\"")) + "]");
-        if (c[together] != settings.GrammarTogether) Settings.SetValue(Settings.FilePath, "grammarTogether", c[together] ? "true" : "false");
+        if (severalAtOnce != settings.GrammarTogether) Settings.SetValue(Settings.FilePath, "grammarTogether", severalAtOnce ? "true" : "false");
         ReloadSettings();
         Note(picked.Count == 0 ? T("Grammar checking off") : Tf("Grammar: {0} starting (a few seconds)", grammar?.Name));
     }
@@ -441,7 +523,8 @@ sealed partial class App
         // the models of the server at an address, under the ones here (#95): llama.cpp here first, the server second
         var remote = RemoteLlm(settings);
         if (remote != null) { Note(Tf("Asking {0} for its models...", remote.Host)); app.Render(); }
-        var served = remote != null ? LlmServer.ModelsAt(remote) : new List<string>();
+        var served = remote != null ? RankModels(LlmServer.ModelsAt(remote)) : new List<string>();
+        if (remote != null) Note("");          // it stayed in the status line after the window closed
         if (models.Count == 0 && served.Count == 0)
         {
             Dialogs.ShowText(app, T("No models"), new[] { "", "  " + (remote != null ? Tf("No .gguf model in {0}, and {1} lists none.", Path.Combine(home, "models"), remote.Host)
@@ -456,7 +539,7 @@ sealed partial class App
             items.AddRange(models.Select(m => $"{LlmGrammarChecker.DisplayName(m),-20}{new FileInfo(m).Length / 1e9,5:0.0} GB   {Path.GetFileName(m)}"));
         }
         int firstServed = items.Count;
-        items.AddRange(served.Select(m => $"{m,-25} " + Tf("on {0}", remote!.Host)));
+        if (served.Count > 0) items.AddRange(ModelRows(served, Tf("on {0}", remote!.Host)));
         var current = LlmGrammarChecker.ModelIn(home, settings.LlmModel);
         int selected = settings.LlmModel == "server" ? firstServed + Math.Max(0, served.IndexOf(settings.LlmServerModel))
             : string.IsNullOrWhiteSpace(settings.LlmModel) || models.Count == 0 ? 0 : 1 + models.ToList().FindIndex(m => string.Equals(m, current, StringComparison.OrdinalIgnoreCase));
@@ -521,10 +604,12 @@ sealed partial class App
 
     string SpellingProviderNow() => !OperatingSystem.IsWindows() ? "Hunspell" : settings.SpellProvider switch { "office" => "Microsoft Office", "hunspell" => "Hunspell", _ => "Windows" };
 
+    // "auto" only when there is something to choose from: with no model here and no server it said "auto" too
     string GrammarModelNow() =>
         settings.LlmModel == "server" ? settings.LlmServerModel
-        : string.IsNullOrWhiteSpace(settings.LlmModel) ? T("auto")
-        : LlmGrammarChecker.DisplayName(settings.LlmModel);
+        : !string.IsNullOrWhiteSpace(settings.LlmModel) ? LlmGrammarChecker.DisplayName(settings.LlmModel)
+        : settings.LlmServer.Length > 0 || LlmGrammarChecker.ModelsIn(LlmHome(settings)).Count > 0 ? T("auto")
+        : T("none");
 
     bool CommandIsEverywhere() =>
         OperatingSystem.IsWindows() && Environment.ProcessPath is { } exe && Path.GetDirectoryName(exe) is { } dir && UserPath.Contains(dir);

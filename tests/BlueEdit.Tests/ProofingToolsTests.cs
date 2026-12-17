@@ -166,6 +166,33 @@ public sealed class ProofingToolsTests
     public void Only_a_valid_signature_of_Microsoft_is_taken(string line, bool taken) =>
         Assert.Equal(taken, ProofingTools.MicrosoftSigned(line));
 
+    // A new version installed over the old: what is there already is not fetched again (loglux/blueedit#1)
+    [Fact]
+    public void What_is_installed_already_is_known_and_harper_only_at_its_version()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "be-installed-" + Guid.NewGuid().ToString("N"));
+        var h = new ProofingTools.Homes(Path.Combine(dir, "lt"), Path.Combine(dir, "llm"), Path.Combine(dir, "harper"), Path.Combine(dir, "hunspell"));
+        void Put(string path, string text = "x") { Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, text); }
+        try
+        {
+            Assert.DoesNotContain(new[] { "gemma3-4b", "harper", "languagetool", "ru-RU" }, p => ProofingTools.Installed(p, h));
+            Put(Path.Combine(h.Llm, "models", "google_gemma-3-4b-it-Q4_K_M.gguf"));
+            Put(Path.Combine(h.Hunspell, "ru_RU.dic"));
+            Put(Path.Combine(h.Hunspell, "ru_RU.aff"));
+            Assert.True(ProofingTools.Installed("gemma3-4b", h));
+            Assert.False(ProofingTools.Installed("gemma3-12b", h));
+            Assert.True(ProofingTools.Installed("ru-RU", h));
+            Put(Path.Combine(h.Harper, OperatingSystem.IsWindows() ? "harper-ls.exe" : "harper-ls"));
+            Assert.False(ProofingTools.Installed("harper", h));                       // installed before the version was kept: fetched once
+            Put(Path.Combine(h.Harper, "harper-ls.version"), "v0.1.0");
+            Assert.False(ProofingTools.Installed("harper", h));                       // an older Harper: the pinned one is fetched
+            Put(Path.Combine(h.Harper, "harper-ls.version"), ProofingTools.HarperVersion);
+            Assert.True(ProofingTools.Installed("harper", h));
+            Assert.False(ProofingTools.Installed("languagetool", h));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     // Tools > Set up grammar checking > Remove: what is in BlueEdit's folders is listed with its size and deleted
     [Fact]
     public async Task Installed_parts_are_listed_with_their_size_and_removed()
