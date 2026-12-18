@@ -53,7 +53,7 @@ sealed class Settings
     /// built-in proofreader, English only), "harper" (Harper's rules, English only), "chrome" (Chrome's proofreader, English only), "chromemodel" (its model without Chrome). Empty (default,
     /// "off" in the file) means no grammar checking.</summary>
     public IReadOnlyList<string> Grammar { get; set; } = Array.Empty<string>();
-    /// <summary>Tools > Grammar checking allows several checkers at once (their findings together); off: choosing one
+    /// <summary>Tools > Grammar: what it checks allows several checkers at once (their findings together); off: choosing one
     /// switches the others off. A "grammar" list of several in the file works either way.</summary>
     public bool GrammarTogether { get; set; }
     public static readonly string[] GrammarEngines = { "languagetool", "llm", "edge", "harper", "chrome", "chromemodel" };
@@ -426,7 +426,7 @@ sealed class Settings
         sb.Append("    // Esc closes the file (the editor with the last one) once there is nothing left to cancel, as in Far's editor:\n");
         sb.Append("    // \"auto\" only when Far Manager opened it, true always, false never\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"escapeQuits\": {(s.EscapeQuits switch { "on" => "true", "off" => "false", _ => "\"auto\"" })},\n\n");
-        sb.Append("    // grammar and style of Markdown and text (Tools > Grammar checking), external programs you install yourself,\n");
+        sb.Append("    // grammar and style of Markdown and text (Tools > Grammar: what it checks), external programs you install yourself,\n");
         sb.Append("    // on this computer, or a model server or cloud service you choose (llmServer below): \"off\", or a list of\n");
         sb.Append("    //   \"languagetool\"  a LanguageTool server: jre\\ and languagetool\\ in languageToolDir (default %LOCALAPPDATA%\\BlueEdit)\n");
         sb.Append("    //   \"llm\"           a language model in llama.cpp: bin\\llama-server.exe and models\\*.gguf in llmDir\n");
@@ -439,7 +439,7 @@ sealed class Settings
         sb.Append("    //                   needs its flags on in your Chrome (docs/proofing-setup.md)\n");
         sb.Append("    //   \"chromemodel\"   Chrome's proofreader model without Chrome, in LiteRT-LM (install.ps1 -ChromeModel)\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"grammar\": {(s.Grammar.Count == 0 ? "\"off\"" : "[" + string.Join(", ", s.Grammar.Select(g => $"\"{g}\"")) + "]")},\n");
-        sb.Append("    // Tools > Grammar checking: false = one checker at a time (choosing one switches the others off), true = several\n");
+        sb.Append("    // Tools > Grammar: what it checks: false = one checker at a time (choosing one switches the others off), true = several\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"grammarTogether\": {Lower(s.GrammarTogether)},\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"languageToolDir\": \"{Json(s.LanguageToolDir)}\",\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"llmDir\": \"{Json(s.LlmDir)}\",\n");
@@ -447,8 +447,8 @@ sealed class Settings
         sb.Append("    // a model server at an address instead of (or, when llama.cpp is missing or fails, in place of) llama.cpp here:\n");
         sb.Append("    // Ollama, LM Studio, llama-server on another computer, or a cloud service: OpenAI, Anthropic (Claude), Google\n");
         sb.Append("    // (Gemini), DeepSeek, another with OpenAI's API (then paragraphs leave the computer). llmModel \"server\" chooses\n");
-        sb.Append("    // it (Tools > Grammar model lists its models; llmServerModel empty: the first it lists); llmApiKey: the key,\n");
-        sb.Append("    // \"env:NAME\" or \"file:PATH\" (a key typed in Tools > Set up grammar checking goes to the file llm-key here)\n");
+        sb.Append("    // it (Tools > Grammar: model lists its models; llmServerModel empty: the first it lists); llmApiKey: the key,\n");
+        sb.Append("    // \"env:NAME\" or \"file:PATH\" (a key typed in Tools > Grammar: install or connect goes to the file llm-key here)\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"llmServer\": \"{Json(s.LlmServer)}\",\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"llmServerModel\": \"{Json(s.LlmServerModel)}\",\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"llmApiKey\": \"{Json(s.LlmApiKey)}\",\n");

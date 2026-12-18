@@ -193,7 +193,7 @@ public sealed class ProofingToolsTests
         finally { Directory.Delete(dir, true); }
     }
 
-    // Tools > Set up grammar checking > Remove: what is in BlueEdit's folders is listed with its size and deleted
+    // Tools > Grammar: install or connect > Remove: what is in BlueEdit's folders is listed with its size and deleted
     [Fact]
     public async Task Installed_parts_are_listed_with_their_size_and_removed()
     {

@@ -99,7 +99,7 @@ Alt+X              | Task checkbox, toggles [ ] and [x]
 Alt+R              | Reformat the paragraph (or each selected one) to the right margin
 Format menu        | Paragraph: align left, right, centre, justify — once, on the paragraph at the caret or the selected ones (the last three in plain text); Auto-wrap: a word typed past the margin goes to a new line
 
-The margin is "rightMargin" in the settings (78). Alt+Z only shows long lines wrapped.
+The margin is Right margin in Tools > Settings (78 at first). Alt+Z only shows long lines wrapped.
 
 # View and formulas
 
@@ -148,9 +148,9 @@ Not checked: web addresses, e-mail, paths. Words mixing Latin and Cyrillic look-
 
 F7                 | On an underlined finding: the fixes as buttons, why, and who found it
 Ctrl+F7            | The language model suggests a better wording of the paragraph: tick the changes to take (Ctrl+Z undoes them)
-Tools > Set up grammar checking | A model here, Ollama, LM Studio, a cloud service (Claude, OpenAI, Gemini, DeepSeek), a server at an address, LanguageTool or Harper; then turned on
-Tools > Grammar checking | LanguageTool, a model, Harper (Edge's and Chrome's experimental proofreaders when chosen in settings.json): findings underlined in another colour
-Tools > Grammar model | The model: here (Auto: the best one) or a server's
+Tools > Grammar: what it checks | LanguageTool, a model, Harper (Edge's and Chrome's experimental proofreaders when chosen in settings.json): findings underlined in another colour
+Tools > Grammar: model | The model: here (Auto: the best one) or a server's
+Tools > Grammar: install or connect | A model here, Ollama, LM Studio, a cloud service (OpenAI, Claude, Gemini, DeepSeek), a server at an address, LanguageTool or Harper; then turned on
 Tools > Ignored rules | What F7 > Never show this hid; untick to see it again
 Tools > Style options | What style suggestions look for: wordiness, repetition...
 

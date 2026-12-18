@@ -41,7 +41,7 @@ publisher could not be verified" — **Run**.
 **First steps.** `be notes.md` opens a file (or `be` alone, then **F3**). **F9** opens the menus (or Alt+F, Alt+E…),
 **F1** opens the help, every key by section, **F2** saves, **F10** quits. The first start shows a short welcome with the keys to begin with
 and the interface language (English or Russian). Spelling works at once with the dictionaries Windows has; grammar checking is one menu
-away: **Tools → Set up grammar checking** ([docs/proofing.md](docs/proofing.md)).
+away: **Tools → Grammar: install or connect** ([docs/proofing.md](docs/proofing.md)).
 
 ## Screenshots
 
@@ -213,9 +213,9 @@ The file lives in `%APPDATA%\blueedit\` (on Linux `~/.config/blueedit/`) and exp
 | `spellCheck`, `spellLanguages` | `true`, `"auto"` | Windows spell checking; `"auto"` = the system's languages (added in Windows; on Linux the locale's, `LANG`), or a list like `["ru-RU", "en-GB"]` (also **Tools → Spelling languages…**) |
 | `spellProvider` | `"windows"` | `"windows"` (instant), `"office"`: Microsoft Word's dictionaries, asked in the background in a hidden Word, or `"hunspell"`: LibreOffice dictionaries (always on Linux and macOS; also **Tools → Spelling provider…**) |
 | `grammar` | `"off"` | grammar checkers to use together: `"languagetool"`, `"llm"`, `"harper"`, `"edge"`, `"chrome"`, `"chromemodel"` or a list like `["languagetool", "llm"]` (see below) |
-| `grammarTogether` | `false` | **Tools → Grammar checking**: one checker at a time (choosing one switches the others off), or several |
+| `grammarTogether` | `false` | **Tools → Grammar: what it checks**: one checker at a time (choosing one switches the others off), or several |
 | `languageToolDir`, `llmDir`, `llmModel` | `""` | where they are installed; `llmModel` picks the `.gguf` model (empty: the best one present; `"server"`: the model server below) |
-| `llmServer`, `llmServerModel`, `llmApiKey` | `""` | a model server at an address (Ollama, LM Studio, llama-server elsewhere, or a cloud service: OpenAI, Anthropic, Google, DeepSeek): its address, the model's name there (empty: the first it lists), a key, `"env:NAME"` or `"file:PATH"` (a key typed in the editor is kept in `llm-key` beside the settings, encrypted on Windows); chosen in **Tools → Grammar model**, or used when llama.cpp here is missing or does not start ([docs/proofing.md](docs/proofing.md)) |
+| `llmServer`, `llmServerModel`, `llmApiKey` | `""` | a model server at an address (Ollama, LM Studio, llama-server elsewhere, or a cloud service: OpenAI, Anthropic, Google, DeepSeek): its address, the model's name there (empty: the first it lists), a key, `"env:NAME"` or `"file:PATH"` (a key typed in the editor is kept in `llm-key` beside the settings, encrypted on Windows); chosen in **Tools → Grammar: model**, or used when llama.cpp here is missing or does not start ([docs/proofing.md](docs/proofing.md)) |
 | `edgePath` | `""` | the `msedge.exe` whose built-in proofreader is used (empty: Edge Canary, else Edge) |
 | `languageToolDisabledRules`, `languageToolDisabledCategories`, `languageToolEnabledRules`, `languageToolLevel`, `languageToolMemory` | Oxford spelling (`BRE_STYLE_OXFORD_SPELLING`) off, `"default"` | LanguageTool's rules: switched off, switched on, `"default"` or `"picky"`; the memory its Java may take ([docs/proofing.md](docs/proofing.md)) |
 | `ignoredRules` | `[]` | findings never shown, from any checker (F7 → Never show this; **Tools → Ignored rules…**) |
@@ -265,7 +265,7 @@ How it is built and what was found researching Edge, Chrome and Word: [docs/tech
 ### Grammar
 
 Grammar checking is optional. The checkers run on your computer, and nothing leaves it, unless you choose a model
-server elsewhere or a cloud service (below): then the paragraphs being checked are sent there. **Tools → Grammar checking…** turns one of these on for Markdown, LaTeX and plain text (its last line, **Several
+server elsewhere or a cloud service (below): then the paragraphs being checked are sent there. **Tools → Grammar: what it checks…** turns one of these on for Markdown, LaTeX and plain text (its last line, **Several
 at once**, allows more, their findings shown together); findings are underlined in their own colour, and **F7** on
 one shows the explanation and the fixes. Each paragraph is checked in its own language among your spelling languages:
 by its letters, and languages with the same letters (English and German) by fastText's language identification model,
@@ -289,12 +289,12 @@ computer without a GPU (docs/proofing.md, "Which to choose"):
       bin\            llama.cpp for Windows (the CUDA or Vulkan zip from its GitHub releases)
       models\         a .gguf model; tried: YandexGPT 5 Lite 8B (best at Russian), Gemma 3 12B, Qwen3, Gemma 3 4B, Phi-4-mini
 
-  `llmModel` (or **Tools → Grammar model…**) picks one; empty takes the best one present. Answers in 0.2–1 s per paragraph on a mid-range GPU.
+  `llmModel` (or **Tools → Grammar: model…**) picks one; empty takes the best one present. Answers in 0.2–1 s per paragraph on a mid-range GPU.
 - **A model server or a cloud service** — the same proofreading by a model elsewhere: Ollama or LM Studio, llama-server
   on a computer with a bigger video card, or a cloud service with a key — OpenAI, Anthropic (Claude), Google (Gemini),
   DeepSeek, or another with OpenAI's API. Each cloud service is asked in its own way; each was tried with its
   recommended model (gpt-5.4-mini, claude-haiku-5-5, gemini-3.5-flash-lite, deepseek-flash) and answers in about 1–2 s a
-  paragraph. The key is kept in a file of its own, encrypted on Windows. Set up in **Tools → Set up grammar checking →
+  paragraph. The key is kept in a file of its own, encrypted on Windows. Set up in **Tools → Grammar: install or connect →
   Cloud service** (the service from a list, its key, a model from its list) or in the installer
   ([docs/proofing.md](docs/proofing.md)).
 - **Edge** (experimental) — Microsoft Edge's built-in on-device proofreader, English only (American spelling). Not

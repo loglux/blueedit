@@ -9,7 +9,7 @@ Checking has two independent parts:
 | | What it finds | Who checks | Where it is turned on |
 |---|---|---|---|
 | **Spelling** | misspelled words | Windows dictionaries, Microsoft Word or Hunspell | F8, **Tools → Spelling provider…** |
-| **Grammar** | agreement, punctuation, wrong words in context | LanguageTool, a language model (here, on a model server or a cloud service), Harper, Edge's or Chrome's proofreader, any together | **Tools → Grammar checking…** |
+| **Grammar** | agreement, punctuation, wrong words in context | LanguageTool, a language model (here, on a model server or a cloud service), Harper, Edge's or Chrome's proofreader, any together | **Tools → Grammar: what it checks…** |
 
 They work at the same time: typos are underlined in one colour, grammar in another. Everything is checked on your
 computer, and the text is sent nowhere, unless you choose a model server elsewhere or a cloud service for grammar:
@@ -23,7 +23,7 @@ then the paragraphs being checked go there.
 | **Shift+F7** | to the next problem (selects it, then F7) |
 | **Tools → Previous problem** | to the previous one |
 | **F8** | spelling on / off |
-| **Tools → Grammar model…** | which model checks grammar (and style) |
+| **Tools → Grammar: model…** | which model checks grammar (and style) |
 | **Ctrl+F7** | style suggestions for the paragraph at the caret |
 | **Tools → Style options…** | what style suggestions look for |
 
@@ -124,7 +124,7 @@ with a Latin p) is always marked; F7 offers it in one alphabet.
 
 ## Grammar
 
-**Tools → Grammar checking…**: tick the checkers (any together, or none). Ones not installed are marked
+**Tools → Grammar: what it checks…**: tick the checkers (any together, or none). Ones not installed are marked
 `(not installed)`; choosing one shows what to install and where. Works in Markdown, LaTeX and plain text.
 
 A paragraph is sent for checking once it has not been edited for about a second and a half, so the underline
@@ -217,7 +217,7 @@ Models tried (Q4_K_M quantization):
 | Gemma 3 4B | ~3 GB | `bartowski/google_gemma-3-4b-it-GGUF`: for smaller GPUs |
 | Phi-4-mini | ~3 GB | `bartowski/microsoft_Phi-4-mini-instruct-GGUF`: the fastest |
 
-The full comparison is below, under "Comparison: which is more accurate". **Tools → Grammar model…** lists the
+The full comparison is below, under "Comparison: which is more accurate". **Tools → Grammar: model…** lists the
 models installed and **Auto**, the best of them by the benchmark (YandexGPT 5 Lite, then Gemma 3 12B, Qwen3 8B,
 Qwen3 14B, Gemma 3 4B, Phi-4-mini). The choice is saved as `llmModel`. Answers take
 0.2–1 s per paragraph on a mid-range GPU. Somewhere else: `llmDir`.
@@ -245,22 +245,22 @@ address is all there is to give (and the key, and the model):
 | Google (Gemini) | `https://generativelanguage.googleapis.com/v1beta` — its own API; `…/v1beta/openai` is its OpenAI form | `gemini-3.5-flash-lite` |
 | DeepSeek | `https://api.deepseek.com/v1` | `deepseek-flash`, `deepseek-v4-pro` |
 
-None of this has to be typed: **Tools → Set up grammar checking → Cloud service** lists the four, asks for the key
+None of this has to be typed: **Tools → Grammar: install or connect → Cloud service** lists the four, asks for the key
 (saying where it is got), checks it, and lists the service's models with the recommended one first, as the installer
-and the plugin do. The model can be changed later in **Tools → Grammar model**.
+and the plugin do. The model can be changed later in **Tools → Grammar: model**.
 
 Each answered and found the error in an English and a Russian paragraph through the editor's own code on 23 October
 2026, in 1 to 2.5 s (`CloudCheck`, `docs/tech/proofing-internals.md`); how well each does over many texts was measured by
 the plugin ([its docs/servers.md](https://github.com/loglux/obsidian-blueproof/blob/main/docs/servers.md)). Any other service with an API like OpenAI's may work too; what it refuses, the
-editor learns from its answers. **Tools → Set up grammar checking → Another model server** checks the server before
+editor learns from its answers. **Tools → Grammar: install or connect → Another model server** checks the server before
 keeping it (its list of models: whether it answers, takes the key) and says what is wrong, keeping it anyway if asked
 to; then its model is chosen from that list (typed only when it gives none). With no model named (the installer names none for Ollama, LM Studio and llama-server) the editor
-takes the one the server lists first; **Tools → Grammar model** chooses another. A key file of several lines (two keys)
+takes the one the server lists first; **Tools → Grammar: model** chooses another. A key file of several lines (two keys)
 gives its first line. A key refused is said
 as such; at a service's limit of requests the status line says until when, nothing is sent till then, and the
 paragraphs are checked after.
 
-**Tools → Grammar model…** then lists the server's models under the `.gguf` files here; choosing one sets `llmModel`
+**Tools → Grammar: model…** then lists the server's models under the `.gguf` files here; choosing one sets `llmModel`
 to `"server"`. With a model here chosen (or Auto), the server is used only when llama.cpp or a model is missing here or
 llama.cpp does not start, and the status line says so. Grammar and style both go there.
 
@@ -270,7 +270,7 @@ llama.cpp does not start, and the status line says so. Grammar and style both go
   llama.cpp's `chat_template_kwargs` (OpenAI refuses it), `temperature` (refused by reasoning models), `max_tokens`
   (sent as `max_completion_tokens` where wanted). Thinking is switched off with `reasoning_effort: "none"`: through
   Ollama, Qwen spent the whole answer limit thinking and returned nothing without it (found by the Obsidian plugin).
-- **The key**: one typed in **Tools → Set up grammar checking** (Cloud service or Another model server) goes to a file of its own,
+- **The key**: one typed in **Tools → Grammar: install or connect** (Cloud service or Another model server) goes to a file of its own,
   `llm-key` beside `settings.json`, which then says only `"file:llm-key"`: the key is not on screen when the settings
   are opened, nor in a copy of them. On Windows the file is encrypted with DPAPI, the system's own means for saved
   passwords: only this user on this computer can read it. On Linux it is plain text that only this user may read
@@ -343,7 +343,7 @@ Needs `harper-ls` (Harper's language server): unpack `harper-ls-x86_64-pc-window
   (Russian 3 of 18 against 18), but without false alarms, and in some 30 languages.
 - **Harper**: the same for English only, faster still.
 - **Edge's proofreader**: for American English.
-- One checker at a time is the default: in Tools > Grammar checking the checkers have round marks, `(•)`, and
+- One checker at a time is the default: in Tools > Grammar: what it checks the checkers have round marks, `(•)`, and
   choosing one switches the others off. Its last line, **Several at once** (`grammarTogether`), allows more: the
   marks become boxes, `[x]`, and the findings are shown together.
 
@@ -520,7 +520,7 @@ the ticked ones, **Esc** changes nothing. What was applied is undone with one **
 
 - Needs a language model, as for grammar: llama.cpp and a model here, or a model server or cloud service (see
   [proofing-setup.md](proofing-setup.md)); grammar checking need not
-  be on. The model is the one chosen in **Tools → Grammar model…**, and it sits in video memory once for both. The
+  be on. The model is the one chosen in **Tools → Grammar: model…**, and it sits in video memory once for both. The
   first request starts it (a few seconds), then about a second per paragraph.
 - **Tools → Style options…**: what to look for (ticks): officialese; wordiness and filler; repetition; overlong or
   tangled sentences; the passive where the active reads better; bookish words where plain ones will do; and, off
@@ -568,7 +568,7 @@ option on, every model also catches most informal words (11–12 of 13).
 "grammar": ["languagetool", "llm"],     // "off", "languagetool", "llm", "harper", "edge", "chrome", "chromemodel" or a list
 "languageToolDir": "",                  // empty: %LOCALAPPDATA%\BlueEdit
 "llmDir": "",                           // empty: %LOCALAPPDATA%\BlueEdit\llm
-"llmModel": "",                         // empty: the best one installed (Tools → Grammar model…)
+"llmModel": "",                         // empty: the best one installed (Tools → Grammar: model…)
 "edgePath": "",                         // empty: Edge Canary
 "styleFocus": ["officialese", "wordiness", "repetition", "clarity", "active", "simple"]   // what style looks for; + "informal" for academic writing
 ```
@@ -596,4 +596,4 @@ What should happen:
 3. Shift+F7 walks through all problems in order; the status line shows who found each.
 
 If grammar stays silent, look at the status line: `GRAMMAR … failed` means a checker did not start (usually missing
-files); **Tools → Grammar checking…** shows what is missing.
+files); **Tools → Grammar: what it checks…** shows what is missing.

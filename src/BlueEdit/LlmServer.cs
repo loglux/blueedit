@@ -238,7 +238,7 @@ sealed partial class LlmServer : IDisposable
         var url = Url();
         var remote = _remote;
         // no model named (the installer keeps none for a server of the user's own: nobody types a model's name): the
-        // one it has, the first of its list; Tools > Grammar model chooses another
+        // one it has, the first of its list; Tools > Grammar: model chooses another
         if (remote != null && remote.Model.Trim().Length == 0 && !_modelAsked)
         {
             _modelAsked = true;

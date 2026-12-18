@@ -14,8 +14,14 @@ $testBuild = Join-Path ([IO.Path]::GetTempPath()) 'blueedit-testbuild'     # UI 
 function Fail($message) { Write-Host $message -ForegroundColor Red; exit 1 }
 function Run([scriptblock]$command) { & $command; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
 function EditorOpenFromPublish { [bool](Get-Process be -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path $PSScriptRoot 'publish') + '*' }) }
-# the plan page (docs/plan.md): kept up to date after every merge and release
-function PlanReminder { Write-Host 'Update the plan page now: https://claude.ai/artifact/KyvUZuu9nFyWXkBWSax7pr' -ForegroundColor Cyan }
+# the plan page, kept up to date after every merge and release: its address is in docs/plan.md, which the public copy
+# leaves out (tools/public/export.py), so there this says nothing
+function PlanReminder {
+    $plan = Join-Path $PSScriptRoot 'docs/plan.md'
+    if ((Test-Path $plan) -and ((Get-Content -Raw $plan) -match 'https://claude\.ai/artifact/\w+')) {
+        Write-Host "Update the plan page now: $($Matches[0])" -ForegroundColor Cyan
+    }
+}
 function RunnerBusy { (gh run list --limit 5 --json status -q '[.[] | select(.status != "completed")] | length') -ne '0' }
 # Builds and tests here while the runner has a job make its UI tests flaky (they wait fractions of a second for the
 # editor; a busy CPU misses that) and its proofing tests fail outright. 'force' as the first argument goes ahead.

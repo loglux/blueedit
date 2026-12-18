@@ -7,7 +7,9 @@ from [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs): a packag
 version (the manifests), added by a pull request that Microsoft's pipeline checks (installs the package in a clean
 virtual machine, scans the installer) and a moderator merges. Started on 9 November 2026 with 0.4.9: pull request
 [microsoft/winget-pkgs#475293](https://github.com/microsoft/winget-pkgs/pull/475293) from the fork
-`loglux/winget-pkgs`, Microsoft's Contributor License Agreement accepted there (as an individual) the same day.
+`loglux/winget-pkgs`, Microsoft's Contributor License Agreement accepted there (as an individual) the same day. Still
+waiting for a moderator on 17 December 2026, the same pull request was moved to 0.4.11 (the 0.4.9 folder replaced by
+0.4.11, the title changed), so that a first install gets the installer that no longer downloads models again.
 Manifest schema 1.28, the one winget-pkgs' pull request template asks for.
 
 ## The manifests

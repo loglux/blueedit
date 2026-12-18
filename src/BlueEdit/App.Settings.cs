@@ -98,15 +98,10 @@ sealed partial class App
     // the interface's language. Whatever is chosen (Esc too) writes settings.json, so it is shown once.
     void Welcome()
     {
-        static string Native(string tag)
-        {
-            try { var n = System.Globalization.CultureInfo.GetCultureInfo(tag).NativeName; return char.ToUpper(n[0], System.Globalization.CultureInfo.CurrentCulture) + n[1..]; }
-            catch (System.Globalization.CultureNotFoundException) { return tag; }
-        }
         while (true)
         {
             var spelling = spell.Available
-                ? Tf("Spelling works already: {0}.", string.Join(", ", spell.Languages.Select(Native))) + "\n" + T("F8 turns it on and off, F7 on a word shows the suggestions.")
+                ? Tf("Spelling works already: {0}.", string.Join(", ", spell.Languages.Select(Spell.DisplayName))) + "\n" + T("F8 turns it on and off, F7 on a word shows the suggestions.")
                 : T("Spelling needs dictionaries: Tools > Get spelling dictionaries.");
             var message = string.Join("\n",
                 T("F9 or a click on the top bar opens the menu; F1 lists every key."),
@@ -123,7 +118,7 @@ sealed partial class App
             {
                 // the interface's languages, each named in its own words; English unless another is picked
                 var languages = Ui.Available(Settings.Directory);
-                var items = languages.Select(Native).ToList();
+                var items = languages.Select(Spell.DisplayName).ToList();
                 int current = Math.Max(0, languages.ToList().IndexOf(Ui.Language));
                 if (Dialogs.Pick(app, T("Interface language"), items, current, current: current) is int k && languages[k] != Ui.Language)
                 {
@@ -248,6 +243,26 @@ sealed partial class App
         : FormulaImages.LoadError != null ? T("module failed")
         : T("not in this terminal");
 
+    // A Markdown file with a line that is only an image whose picture cannot be shown: why, once a session, in the status
+    // line (loglux/blueedit#2: in the classic console a user saw ![[…]] as text and asked how to turn pictures on; the
+    // reason was only at the right of View > Images). A few seconds after the start, when the terminal has answered
+    // whether it shows Sixel; not in the source view, where images are text by design. Each file is looked at once.
+    bool imagesReasonShown;
+    string? imagesCheckedPath;
+    readonly long startedAt = Environment.TickCount64;
+
+    void SayWhyNoImages()
+    {
+        if (imagesReasonShown || !settings.Images || Environment.TickCount64 - startedAt < 3000) return;
+        if (FormulaImages.ImagesActive && editor.WrapOn) return;
+        if (!editor.IsMarkdown || editor.View == MdView.Source || editor.Path is not { } path || path == imagesCheckedPath) return;
+        imagesCheckedPath = path;
+        if (!editor.Lines.Any(l => MarkdownImages.Parse(l) != null)) return;
+        imagesReasonShown = true;
+        var why = FormulaImages.ImagesActive ? T("soft wrap is off (Alt+Z)") : ImagesMissing();
+        Note(Tf("Images in this file are shown as text: {0} (View > Images)", why));
+    }
+
     // View > Images, at the right while they are on: why none are shown ("" when they are, or are off)
     string ImagesMissing() =>
         !settings.Images || FormulaImages.ImagesActive ? ""
@@ -293,7 +308,9 @@ sealed partial class App
         // label, key in the file, values shown, the value as written in the file for each, current, help
         var rows = new List<(string Label, string Key, string[] Shown, string[] Json, string Current, string Help)>
         {
-            ("Colour scheme", "theme", Themes.Names, Themes.Names.Select(n => $"\"{n}\"").ToArray(), s.Theme, "The editor's colours."),
+            // the schemes by the names the View menu gives them, not by the names in the file
+            ("Colour scheme", "theme", ["DOS blue", "dark", "light"], Themes.Names.Select(n => $"\"{n}\"").ToArray(),
+                s.Theme switch { "dark" => "dark", "light" => "light", _ => "DOS blue" }, "The editor's colours."),
             ("Interface language", "uiLanguage", Ui.Available(Settings.Directory).Prepend("auto").ToArray(),
                 Ui.Available(Settings.Directory).Prepend("auto").Select(c => $"\"{c}\"").ToArray(), s.UiLanguage,
                 "Menus in this language: auto follows the system's. A table lang/<code>.json in the settings folder adds one."),
@@ -332,8 +349,9 @@ sealed partial class App
         };
         if (OperatingSystem.IsWindows())
         {
-            rows.Insert(4, ("Spelling dictionaries", "spellProvider", ["windows", "office", "hunspell"], ["\"windows\"", "\"office\"", "\"hunspell\""],
-                s.SpellProvider, "Windows (instant), Microsoft Word's (in the background) or LibreOffice's Hunspell dictionaries."));
+            // named as in the Tools menu (Spelling provider), the providers by their own names
+            rows.Insert(4, ("Spelling provider", "spellProvider", ["Windows", "Microsoft Office", "Hunspell"], ["\"windows\"", "\"office\"", "\"hunspell\""],
+                s.SpellProvider switch { "office" => "Microsoft Office", "hunspell" => "Hunspell", _ => "Windows" }, "Windows (instant), Microsoft Word's (in the background) or LibreOffice's Hunspell dictionaries."));
         }
         rows.Add(("Keys in any layout", "keyEvents", ["on", "off"], ["true", "false"], On(s.KeyEvents),
             "Shortcuts found by the key, whatever the keyboard layout: Ctrl+/ with Russian, Ctrl+1. Off: keys read as text."));

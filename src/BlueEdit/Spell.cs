@@ -125,10 +125,16 @@ sealed class Spell : ISpellProvider
         return parts.Length == 2 && string.Equals(parts[0], parts[1], StringComparison.OrdinalIgnoreCase) ? parts[0] : tag;
     }
 
-    /// <summary>"English (United Kingdom)" for "en-GB"; the tag itself when Windows does not know it.</summary>
+    /// <summary>The language in its own words, capitalised: "English (United Kingdom)" for "en-GB", "Русский" for "ru",
+    /// "Deutsch (Deutschland)" for "de-DE" (as language pickers do, and as the welcome says it; English names in a
+    /// Russian interface read as untranslated); the tag itself when the system does not know it.</summary>
     public static string DisplayName(string tag)
     {
-        try { return System.Globalization.CultureInfo.GetCultureInfo(tag).EnglishName; }
+        try
+        {
+            var n = System.Globalization.CultureInfo.GetCultureInfo(tag).NativeName;
+            return n.Length == 0 ? tag : char.ToUpper(n[0], System.Globalization.CultureInfo.CurrentCulture) + n[1..];
+        }
         catch (System.Globalization.CultureNotFoundException) { return tag; }
     }
 

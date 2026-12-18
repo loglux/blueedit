@@ -762,8 +762,8 @@ and `EditorView.ReplaceParagraph` puts the paragraph back as one undo step. The 
 ## Installing from the editor (`ProofingTools`)
 
 Until 0.2.25 a checker was installed by a script of the repository (`install.ps1`, `install.sh`) or by hand, and
-Tools → Grammar checking only listed what to download. That is the first thing a new user runs into, so the editor
-installs the parts itself: Tools → Set up grammar checking, or `be --install-proofing` in a shell. The same
+Tools → Grammar: what it checks only listed what to download. That is the first thing a new user runs into, so the editor
+installs the parts itself: Tools → Grammar: install or connect, or `be --install-proofing` in a shell. The same
 sources, versions and checksums as the scripts (llama.cpp `b11371` with the SHA-256 GitHub gives, models with Hugging
 Face's, Harper 2.12.0 pinned, Java from Adoptium with its sum), into the same folders, so the scripts and the editor
 see each other's work. The download, checksum and unpacking are `CodeTools`' (Tools → Code tools).
@@ -779,8 +779,8 @@ Decisions:
     cloud services do; the name was typed first, and a wrong one was answered with the list. Typed only when the
     server gives none (not running yet, kept anyway). Its address offered is llama-server's `:8080`, as in the
     installer: it was Ollama's `:11434`, which has a row of its own;
-  - Tools → Grammar checking no longer lists the browsers' proofreaders (Edge, Chrome, Chrome's model) unless they are
-    chosen in `settings.json`: experiments, English only, that Set up grammar checking does not offer. Showing them
+  - Tools → Grammar: what it checks no longer lists the browsers' proofreaders (Edge, Chrome, Chrome's model) unless they are
+    chosen in `settings.json`: experiments, English only, that Grammar: install or connect does not offer. Showing them
     when the browser is there was tried first: Edge and Chrome are on most computers, flags or not, so all three
     stayed. The language model's row, with nothing set up, says to set it up instead of "local model in llama.cpp
     (not installed)", which was wrong for Ollama or a cloud service;
@@ -805,7 +805,7 @@ Decisions:
   or `OLLAMA_HOST`, the variable Ollama itself reads; LM Studio 127.0.0.1:1234) for `/v1/models` and lists them; names
   with "embed" or "minilm" are left out (embedding models cannot write; the test machine's Ollama listed four). Nothing
   answers, or no model: a text with the steps instead of an error. The question is asked while the dialog is open
-  (the user is not typing), as Tools → Grammar model does; a refused connection to 127.0.0.1 takes about 2 s on
+  (the user is not typing), as Tools → Grammar: model does; a refused connection to 127.0.0.1 takes about 2 s on
   Windows (measured with curl), long enough that "Asking … for its models" is shown first. Nothing is installed for
   them by BlueEdit: they are programs of their own with their own installers.
 - **What was installed can be removed** (Set up grammar checking → Remove…; a user asked for it, 20 October 2026: a

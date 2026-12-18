@@ -9,7 +9,7 @@ using System.Text.Json.Nodes;
 /// sum) and, for those who want it, LanguageTool (Java from Eclipse Temurin with Adoptium's SHA-256; LanguageTool's
 /// archive has no published sum, so it is checked for the server jar). No administrator, nothing outside those folders.
 /// Spelling dictionaries for Hunspell come from LibreOffice's repository at a pinned commit, checked by SHA-256.
-/// Tools → Grammar checking offers it for a checker that is missing; `be --install-proofing` does it in a shell.
+/// Tools → Grammar: what it checks offers it for a checker that is missing; `be --install-proofing` does it in a shell.
 /// </summary>
 static class ProofingTools
 {

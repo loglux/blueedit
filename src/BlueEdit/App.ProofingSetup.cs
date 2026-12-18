@@ -46,7 +46,7 @@ sealed partial class App
         var h = ProofingHomes(settings);
         var kind = ProofingTools.LlamaKind();
         var models = ProofingTools.Models;
-        var items = models.Select(m => $"{m.Key,-11}{m.Size,7}  {T(m.Licence),-22}{T(m.Note)}" + (ProofingTools.HasModel(h, m) ? "  " + T("(installed)") : "")).ToList();
+        var items = models.Select(m => $"{m.Key,-11}{Ui.Size(m.Size),7}  {T(m.Licence),-22}{T(m.Note)}" + (ProofingTools.HasModel(h, m) ? "  " + T("(installed)") : "")).ToList();
         var title = kind == "cpu" ? T("Language model — no video card found: slow on the processor") : Tf("Language model — llama.cpp, {0} build", kind);
         if (Dialogs.Pick(app, title, items) is not int i) return;
         var model = models[i];
@@ -181,7 +181,7 @@ sealed partial class App
                : KindOf(m) == ModelKind.NotForText ? "  " + T("(not for checking text)") : "")).ToList();
     }
 
-    // Set up grammar checking > Cloud service: the service chosen from a list, its key typed, its models listed from
+    // Grammar: install or connect > Cloud service: the service chosen from a list, its key typed, its models listed from
     // the service itself and one chosen; no address or model name to type
     void SetUpCloudService()
     {
@@ -304,7 +304,7 @@ sealed partial class App
             Row("Harper", T("fast rules for English; no video card (~60 MB)")) + Have(ProofingTools.HasHarper(h)),
         };
         // Remove is not a way to check grammar: a button under the list, not a row of it
-        if (Dialogs.Pick(app, T("Set up grammar checking"), items, buttons: [T("Remove what was installed here...")]) is not int i) return;
+        if (Dialogs.Pick(app, T("Grammar: install or connect"), items, buttons: [T("Remove what was installed here...")]) is not int i) return;
         switch (i)
         {
             case 0: SetUpModelHere(); break;
@@ -326,7 +326,7 @@ sealed partial class App
 
     internal static string SizeText(long bytes) => bytes >= 1_000_000_000 ? $"{bytes / 1e9:0.0} GB" : $"{Math.Max(1, bytes / 1_000_000)} MB";
 
-    // Set up grammar checking > Remove: what BlueEdit installed in its own folders (never a folder the settings point
+    // Grammar: install or connect > Remove: what BlueEdit installed in its own folders (never a folder the settings point
     // elsewhere, which may be the user's own), with sizes, nothing ticked. A ticked checker is turned off first, so its
     // process ends and lets go of the files; then they are deleted in the background.
     void RemoveProofing()
@@ -384,7 +384,7 @@ sealed partial class App
         var dicts = ProofingTools.Dictionaries;
         string Where(ProofingTools.SpellDictionary d) =>
             ProofingTools.HasDictionary(h, d) ? "  " + T("(installed)") : HunspellSpell.Find(d.Tag) != null ? "  " + T("(in the system)") : "";
-        var items = dicts.Select(d => $"{d.Tag,-7}{d.Size,7}  {Spell.NameBesideTag(d.Tag)}{Where(d)}").ToList();
+        var items = dicts.Select(d => $"{d.Tag,-7}{Ui.Size(d.Size),7}  {Spell.NameBesideTag(d.Tag)}{Where(d)}").ToList();
         var initial = dicts.Select(d => spellWanted.Contains(d.Tag, StringComparer.OrdinalIgnoreCase) && HunspellSpell.Find(d.Tag) == null).ToList();
         var dialog = app.RunModal(new CheckListDialog(T("Spelling dictionaries (LibreOffice's, for Hunspell)"), items, initial,
             hint: T("Space on/off   Enter download   Esc cancel")));
@@ -405,7 +405,7 @@ sealed partial class App
         });
     }
 
-    // Tools > Grammar checking: any of the local checkers, together; none means off.
+    // Tools > Grammar: what it checks: any of the local checkers, together; none means off.
     void GrammarSettings()
     {
         var ltHome = LanguageToolHome(settings);
@@ -427,16 +427,16 @@ sealed partial class App
         var rows = new[]
         {
             Line("LanguageTool", T("rules for many languages, explains each finding")) + Missing(ltInstalled),
-            Line(T("Language model"), settings.LlmModel == "server" && RemoteLlm(settings) is { } r ? Tf("{0} on {1} (Tools > Grammar model)", r.Model, r.Host)
-                : model != null ? Tf("{0} (Tools > Grammar model)", LlmGrammarChecker.DisplayName(model))
-                : llmInstalled ? T("local model in llama.cpp") : T("not set up yet: Tools > Set up grammar checking")),
+            Line(T("Language model"), settings.LlmModel == "server" && RemoteLlm(settings) is { } r ? Tf("{0} on {1} (Tools > Grammar: model)", r.Model, r.Host)
+                : model != null ? Tf("{0} (Tools > Grammar: model)", LlmGrammarChecker.DisplayName(model))
+                : llmInstalled ? T("local model in llama.cpp") : T("not set up yet: Tools > Grammar: install or connect")),
             Line("Edge", T("Edge's built-in proofreader, English only (experimental)")) + Missing(edgeInstalled),
             Line("Harper", T("fast rules for English, British or American by the language")) + Missing(harperInstalled),
             Line("Chrome", T("Chrome's built-in proofreader, English only (its flags on)")) + Missing(chromeInstalled),
             Line(T("Chrome model"), T("the same model without Chrome (LiteRT-LM), English, no GPU")) + Missing(chromeModelInstalled),
         };
         // the browsers' proofreaders are experiments (English only; Edge Canary, Chrome's flags): shown only when chosen
-        // (in settings.json, "grammar"), not to everyone as checkers Set up grammar checking does not offer. Shown when
+        // (in settings.json, "grammar"), not to everyone as checkers Grammar: install or connect does not offer. Shown when
         // the browser is there was tried first: Edge and Chrome are on most computers, flags or not, so all three stayed
         bool[] experimental = [false, false, true, false, true, true];
         var shown = Enumerable.Range(0, rows.Length)
@@ -456,7 +456,7 @@ sealed partial class App
             }
             if (on[i] && !on[together]) for (int k = 0; k < together; k++) on[k] = k == i;
         }
-        var d = app.RunModal(new CheckListDialog(T("Grammar checking"), items, initial, hint: T("Space on/off   Enter OK   Esc cancel   (none = off)"), flip: Flip,
+        var d = app.RunModal(new CheckListDialog(T("Grammar: what it checks"), items, initial, hint: T("Space on/off   Enter OK   Esc cancel   (none = off)"), flip: Flip,
             radio: (on, i) => i < together && !on[together]));
         if (d.Checked is not { } ticked) return;
         // back to the engines' order: c[k] for engine k, a hidden one off
@@ -473,7 +473,7 @@ sealed partial class App
         if (missing.Count > 0)
         {
             Dialogs.ShowText(app, T("Not installed"), new[] { "" }.Concat(missing).Append("  " + T("All of it is portable: unpack, no installer, no administrator rights."))
-                .Append("  " + T("Tools > Set up grammar checking installs LanguageTool, Harper or a language model itself.")).Append("").ToList());
+                .Append("  " + T("Tools > Grammar: install or connect installs LanguageTool, Harper or a language model itself.")).Append("").ToList());
             return;
         }
         var picked = Settings.GrammarEngines.Where((_, i) => c[i]).ToList();
@@ -515,7 +515,7 @@ sealed partial class App
         Note(Tf("Style: {0} of {1} kinds of improvement (Ctrl+F7 on a paragraph)", keys.Count, f.Length));
     }
 
-    // Tools > Grammar model: which of the installed .gguf models the language model checker uses; "Auto" = the best one.
+    // Tools > Grammar: model: which of the installed .gguf models the language model checker uses; "Auto" = the best one.
     void GrammarModel()
     {
         var home = LlmHome(settings);
@@ -529,7 +529,7 @@ sealed partial class App
         {
             Dialogs.ShowText(app, T("No models"), new[] { "", "  " + (remote != null ? Tf("No .gguf model in {0}, and {1} lists none.", Path.Combine(home, "models"), remote.Host)
                     : Tf("No .gguf model in {0}.", Path.Combine(home, "models"))),
-                "  " + T("Tools > Set up grammar checking installs a model, or connects Ollama, LM Studio"), "  " + T("or another model server."), "" });
+                "  " + T("Tools > Grammar: install or connect installs a model, or connects Ollama, LM Studio"), "  " + T("or another model server."), "" });
             return;
         }
         var items = new List<string>();
@@ -547,7 +547,7 @@ sealed partial class App
         int now = settings.LlmModel == "server" ? (served.IndexOf(settings.LlmServerModel) is >= 0 and var k ? firstServed + k : -1)
             : string.IsNullOrWhiteSpace(settings.LlmModel) ? (models.Count > 0 ? 0 : -1)
             : models.ToList().FindIndex(m => string.Equals(m, current, StringComparison.OrdinalIgnoreCase)) is >= 0 and var j ? 1 + j : -1;
-        if (Dialogs.Pick(app, T("Grammar model"), items, Math.Max(0, selected), current: now) is not int i) return;
+        if (Dialogs.Pick(app, T("Grammar: model"), items, Math.Max(0, selected), current: now) is not int i) return;
         static string Json(string v) => "\"" + v.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
         string name;
         if (i >= firstServed)
@@ -563,7 +563,7 @@ sealed partial class App
             name = LlmGrammarChecker.DisplayName(i == 0 ? models[0] : models[i - 1]);
         }
         ReloadSettings();
-        Note(settings.Grammar.Contains("llm") ? Tf("Grammar model: {0}, starting (a few seconds)", name) : Tf("Grammar model: {0}; turn on \"Language model\" in Tools > Grammar checking", name));
+        Note(settings.Grammar.Contains("llm") ? Tf("Grammar model: {0}, starting (a few seconds)", name) : Tf("Grammar model: {0}; turn on \"Language model\" in Tools > Grammar: what it checks", name));
     }
 
     // Tools > Spelling languages: "Auto" (the system's languages) or a hand-picked set; saved in settings.json.

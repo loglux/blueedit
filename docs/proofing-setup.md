@@ -27,7 +27,7 @@ llama.cpp + YandexGPT 5 Lite** is the fullest setup; without a GPU, LanguageTool
 
 ## Quickest: from the editor
 
-**Tools → Set up grammar checking…** gets one checker working, with nothing to know beforehand:
+**Tools → Grammar: install or connect…** gets one checker working, with nothing to know beforehand:
 
 | Choice | What happens |
 |---|---|
@@ -167,7 +167,7 @@ the dictionaries have their own licences, in their packages.
    archive's `jdk-21…-jre` folder go into `jre\`).
 2. **LanguageTool**: <https://languagetool.org/download/LanguageTool-stable.zip> (~240 MB). Unpack so that you get
    `BlueEdit\languagetool\languagetool-server.jar` (the contents of `LanguageTool-6.x` go into `languagetool\`).
-3. In BlueEdit: **Tools → Grammar checking… → LanguageTool**. It starts on first use (5–12 s), takes about 0.7–1 GB of
+3. In BlueEdit: **Tools → Grammar: what it checks… → LanguageTool**. It starts on first use (5–12 s), takes about 0.7–1 GB of
    memory, and stops with the editor.
 
 To try it by hand (as BlueEdit does):
@@ -217,7 +217,7 @@ it through the benchmark (`tools\proofbench\bench.py`).
 The model has to fit in video memory **together with what is already there** (browser, games, another model). If it
 does not, llama.cpp does not start and the status line says `GRAMMAR LLM failed`.
 
-In BlueEdit: **Tools → Grammar checking… → Language model**; the model: **Tools → Grammar model…** (Auto takes the
+In BlueEdit: **Tools → Grammar: what it checks… → Language model**; the model: **Tools → Grammar: model…** (Auto takes the
 best one installed: YandexGPT, Gemma 3 12B, Qwen3 8B, Qwen3 14B, Gemma 3 4B, Phi-4-mini).
 
 ### Edge Canary (Edge's proofreader)
@@ -229,7 +229,7 @@ best one installed: YandexGPT, Gemma 3 12B, Qwen3 8B, Qwen3 14B, Gemma 3 4B, Phi
 2. No flags to turn on: BlueEdit starts a hidden Canary itself with the switches needed
    (`--enable-features=AIProofreadingAPI --enable-blink-features=AIProofreaderAPI`) and a profile of its own,
    `BlueEdit\edge-profile`. Your Canary and its profile are not touched.
-3. In BlueEdit: **Tools → Grammar checking… → Edge**. On first use Edge downloads its model (~1.2 GB, about a minute).
+3. In BlueEdit: **Tools → Grammar: what it checks… → Edge**. On first use Edge downloads its model (~1.2 GB, about a minute).
 
 Microsoft's requirements: a GPU with 5.5 GB or more, 20 GB free on the drive with the profile (below 10 GB Edge
 deletes the model), an unmetered connection. Whether the computer qualifies: `edge://on-device-internals` in Canary
@@ -261,7 +261,7 @@ To check in the console (F12 → Console): `typeof Proofreader` should give `"fu
 `await Proofreader.availability({expectedInputLanguages: ["en"]})` `available` or `downloadable`.
 
 Besides the flags the proofreader needs the experiment configuration Chrome gets from Google in a normal profile: a new
-empty profile does not have it. So BlueEdit (**Tools → Grammar checking → Chrome**) starts a hidden Chrome with a
+empty profile does not have it. So BlueEdit (**Tools → Grammar: what it checks → Chrome**) starts a hidden Chrome with a
 profile of its own (`%LOCALAPPDATA%\BlueEdit\chrome-profile`) and, before every start, copies into it from your
 Chrome's `Local State` only the flag list and the `variations_*` keys (that configuration) — no history, cookies,
 passwords or anything else. The model (117 MB) downloads into that profile on first use. English only. To undo: the
@@ -306,7 +306,7 @@ The status line shows which checkers work and which do not: `GRAMMAR LT+LLM`, `G
 |---|---|
 | `Grammar (LanguageTool): LanguageTool not installed in …` | no `jre\bin\java.exe` or `languagetool\languagetool-server.jar` at that path: `install.ps1 -LanguageTool`, `check.ps1` |
 | `Grammar (Language model): llama.cpp or a model not found in …` | no `llm\bin\llama-server.exe` or no model in `llm\models`: `install.ps1 -Llm` |
-| `Grammar (Language model): language model did not start: …` | not enough video memory (close what takes it, or pick a smaller model in **Tools → Grammar model…**); for CUDA the `cudart-…zip` was not unpacked; the NVIDIA driver is too old (take CUDA 12.4 or Vulkan: `install.ps1 -Llm -Gpu vulkan -Force`) |
+| `Grammar (Language model): language model did not start: …` | not enough video memory (close what takes it, or pick a smaller model in **Tools → Grammar: model…**); for CUDA the `cudart-…zip` was not unpacked; the NVIDIA driver is too old (take CUDA 12.4 or Vulkan: `install.ps1 -Llm -Gpu vulkan -Force`) |
 | `Grammar (Edge): Microsoft Edge not found` | no Edge Canary (nor Edge): `install.ps1 -EdgeCanary`, or a wrong `edgePath` |
 | `Grammar (Edge): … has no proofreader` or `… does not answer (try Edge Canary)` | an Edge without a working proofreader (Edge 154: the object is there but does not answer), or an update removed it: install Canary or point `edgePath` to another build |
 | `Grammar (Edge): … unavailable on this computer` | the computer does not meet Microsoft's requirements (`edge://on-device-internals`) |

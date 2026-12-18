@@ -62,6 +62,13 @@ command.
   Belarusian's), not Polish's, whose "one" is 1 only.
 - **The status line's short words** ("Ln", "Col", "STREAM", "SPELL", "2E 1W") are `status|…` keys: "Стр", "Кол",
   "ПОТОК", "ОРФО", "2о 1п". The UI tests wait for "Ln " to know the editor is up; the Russian ones wait for "Стр ".
+- **One thing, one name, in the user's words** (a walk as a new user, 18 December 2026). Tools > Settings names a
+  row as the menu does (Spelling provider, not Spelling dictionaries; the colour schemes as View names them, "DOS
+  blue", not `dos-blue`): the file's names stay in settings.json. Languages are named in their own words
+  (`Spell.DisplayName`: "Русский", "Deutsch (Deutschland)"), as language pickers do and as the welcome said already;
+  English names in a Russian interface read as untranslated. A size is `Ui.Size`: "4,4 МБ" in Russian, the number
+  as the system writes numbers. Two keys never share a hint: F7 is "Fix" (it fixes grammar findings and code
+  errors too), F8 "Spell on/off"; both were "Орфо". A count reads "6 of 7", not "6/7".
 - **The tests that switch the language run alone** (an xUnit collection without parallel runs): the language is
   global, and the other tests read English messages.
 - **A built-in table is whole.** `UiTests` collects every literal the code hands to `T()`/`Tf()`/`Strings.T()` and
@@ -199,7 +206,7 @@ A new user opens a console editor and sees an empty page: the key bar names F1 a
 spelling already works or that grammar checking is there to be set up. So the first start shows one dialog: the keys
 to begin with (menu, help, save, open, quit), the spelling languages that work already (or where to get
 dictionaries, on Linux), one line on grammar checking with its choices, and three buttons: Begin (also Esc and
-Enter), Grammar... (opens Tools > Set up grammar checking) and Language... (the interface's languages, each named in
+Enter), Grammar... (opens Tools > Grammar: install or connect) and Language... (the interface's languages, each named in
 its own words, since the user may not read the one on the screen; English unless another is picked). The button is
 not "Русский": the editor is for anyone, and more tables (`lang/*.json`) join the list by themselves.
 
@@ -489,8 +496,8 @@ Formula pictures has its √ while it is on even when no picture is shown, so th
 module", "module failed", "not in this terminal".
 
 An audit on 31 October 2026 found the toggles whole, and the gap in items with "...": their window held a state the menu
-did not show, so one had to open each to learn what checked the text. Now Tools shows it at the right: Grammar checking
-(√ and the checkers' names), Grammar model, Spelling languages, Spelling provider, Style options ("3/6"), Ignored rules
+did not show, so one had to open each to learn what checked the text. Now Tools shows it at the right: Grammar: what it checks
+(√ and the checkers' names), Grammar: model, Spelling languages, Spelling provider, Style options ("3/6"), Ignored rules
 (a count, none when empty), Command be in any console (√); File > Reopen with encoding shows the encoding. A value is
 asked with every frame while the menu is open, so these read what is in memory; the grammar model's name is made from
 the setting, not by listing the models' folder (Auto is "auto" until the window is opened). One registry read for PATH is
@@ -607,7 +614,7 @@ help underneath), as Far's configuration dialogs do; its last row opens the file
 only what changed into the same file with `Settings.SetValue`, which keeps the user's comments and layout, and applies it
 at once, as View > Theme always has. So there is one store, and whatever the window cannot show (grammar checkers,
 language servers, models, colours) stays in the file. Not in the window: lists and paths, and the settings that have
-their own menu already (Grammar checking, Spelling languages, Terminal font).
+their own menu already (Grammar: what it checks, Spelling languages, Terminal font).
 
 ## The look of the windows, and the F7 window (`Draw.Box`, `FixDialog`)
 
@@ -661,9 +668,9 @@ editor in a pseudo-console); four had the same fault in smaller ways:
   Enter on a tool's row installed it, which nothing said. Now the tools are a table to read (found where, installed
   here, or what installing takes), with the buttons *Install the missing*, *Remove what was installed here* and
   *Close* under it (`FixDialog` with `table`: the lines kept, the window as wide as they are).
-- **Tools > Set up grammar checking** had *Remove...* as a row among the ways to check grammar: now a button under
+- **Tools > Grammar: install or connect** had *Remove...* as a row among the ways to check grammar: now a button under
   the list (`ListDialog` with `buttons`, reached with Tab, the keys said under it).
-- **Tools > Grammar checking** had square boxes, which say several can be ticked, but ticking one cleared the others
+- **Tools > Grammar: what it checks** had square boxes, which say several can be ticked, but ticking one cleared the others
   until the last row, *Several at once*, was ticked. Now the checkers have round marks, `(•)`, while one is the rule,
   and boxes, `[x]`, once several are allowed (`CheckListDialog` with `radio`).
 - **Lists of one choice** (encodings, the spelling provider, the grammar model, a server's models, the interface

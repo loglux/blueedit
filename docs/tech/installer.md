@@ -21,7 +21,7 @@ tag). Added on 23 October 2026.
 A checker, model or code tool that is chosen is downloaded at the end by `be.exe` itself — `be --install-proofing
 harper,qwen3-8b`, `be --install-tools pyright` — in a console window of its own, where the downloads show, and the
 grammar checkers chosen are turned on (`be --grammar harper,llm`) once they are there. That is
-the same code as **Tools → Set up grammar checking** and **Tools → Code tools**: the same sources and SHA-256 checks
+the same code as **Tools → Grammar: install or connect** and **Tools → Code tools**: the same sources and SHA-256 checks
 (`ProofingTools`, `CodeTools`), the same folders. If one fails, the window waits for a key so what failed can be read,
 and the installer says the editor itself is installed and those menus can try again. `InstallerTests` keeps the names
 the installer offers equal to `ProofingTools.Models` and `CodeTools.All`, each with its words in both languages, and
@@ -60,13 +60,13 @@ chosen, as in the editor.
 LM Studio's `…:1234`, llama-server's `…:8080`, each service's own), and for a service that takes one, the key (shown as
 dots). Nobody types a model's name: a cloud service gets the one the Obsidian plugin's benchmark recommends
 (gpt-5.4-mini, claude-haiku-5-5, gemini-3.5-flash-lite, deepseek-flash); a server of the user's own none, and the editor
-takes the model it lists (`LlmServer`: the first, the only one for llama-server); **Tools → Grammar model** chooses
+takes the model it lists (`LlmServer`: the first, the only one for llama-server); **Tools → Grammar: model** chooses
 another from the server's list. The key is optional: left empty, nothing is asked, and it can be given later in the
 editor. A key typed is checked on Next: `be --check-model-server` asks the service for its models (free, a few seconds)
 and says what it found ("api.anthropic.com did not take the key: invalid x-api-key", no answer, …), asking whether to
 keep it anyway (No, the default: back to fix it) — the installer may run without a network. The model and the address
 are not checked there: what a server has is for the editor's set-up. `be --model-server ADDRESS MODEL` writes them
-into the settings as **Tools → Set up grammar checking → Another model server** does (which checks the same way, the
+into the settings as **Tools → Grammar: install or connect → Another model server** does (which checks the same way, the
 model too: "has no model …; it has: …"); the key reaches it in the environment
 (`BLUEEDIT_LLM_KEY`, set in the installer's own process just for that call), never on a command line, where other
 programs and logs would see it, and goes to `llm-key` encrypted for the user (DPAPI; `proofing-internals.md`). The
@@ -133,6 +133,13 @@ installer from the checkout and runs it in Windows Sandbox, a clean Windows (abo
   keeping it; then checked: the settings name Anthropic, claude-haiku-5-5 and `file:llm-key`, the key file is
   encrypted, the key is in no settings file or log;
 - Ollama chosen: its address offered and no key asked.
+
+The checks know a page by its controls, not by a label's text, so one check holds in both languages; the wording
+and the translation are looked at in the pictures. The address page is known by its edit fields: since 18 December
+2026 Inno Setup's input fields are `TPasswordEdit`, which give no text to another program (the address OpenAI fills
+in is seen in the picture). The same day a stand-in model before the 8 GB page showed "installed already" beside
+it and beside Harper, and showed a fault of 0.4.11: the model group's heading had LanguageTool's size in place of
+the video card (one variable for both), fixed for the next release.
 
 On 23 October 2026 the installer was 25.6 MB (`be.exe` alone 72 MB). The pictures earned their place on the first
 run: a sub-item of the model or the code tools not marked `unchecked` ticks its group, so the model's group came

@@ -86,18 +86,18 @@ def test_tools_shows_what_its_windows_hold_without_opening_them(editor, make_fil
     t = editor(make_file("a.txt", "x\n"))
     t.send(alt("t"), 0.8)
     row = {name: next(r for r in t.rows() if name in r) for name in
-           ("Grammar checking", "Grammar model", "Ignored rules", "Style options", "Spelling provider")}
-    assert "√" in row["Grammar checking"] and "LanguageTool" in row["Grammar checking"]
-    assert "Qwen3 14B" in row["Grammar model"]
+           ("Grammar: what it checks", "Grammar: model", "Ignored rules", "Style options", "Spelling provider")}
+    assert "√" in row["Grammar: what it checks"] and "LanguageTool" in row["Grammar: what it checks"]
+    assert "Qwen3 14B" in row["Grammar: model"]
     assert re.search(r"\b3\b", row["Ignored rules"])
-    assert re.search(r"\b1/\d+\b", row["Style options"])
+    assert re.search(r"\b1 of \d+\b", row["Style options"])                # "1 of 7": a count, not a fraction
     assert "Hunspell" in row["Spelling provider"]
 
 
 def test_grammar_off_has_no_mark_or_name_in_tools(editor, make_file):
     t = editor(make_file("a.txt", "x\n"))
     t.send(alt("t"), 0.8)
-    row = next(r for r in t.rows() if "Grammar checking" in r)
+    row = next(r for r in t.rows() if "Grammar: what it checks" in r)
     assert "√" not in row and "LanguageTool" not in row
 
 
@@ -204,8 +204,8 @@ def test_colour_override(editor, make_file):
 def test_grammar_checking_is_one_at_a_time_unless_several_are_allowed(editor, make_file):
     from harness import END, ESC, UP
     t = editor(make_file("a.md", "x\n"))
-    t.send(alt("t"), 0.8); t.send("m", 1.0)                      # Tools > Grammar checking
-    assert t.has_dialog("Grammar checking")
+    t.send(alt("t"), 0.8); t.send("m", 1.0)                      # Tools > Grammar: what it checks
+    assert t.has_dialog("Grammar: what it checks")
     t.send(" ", 0.3)                                              # LanguageTool on
     t.send(DOWN, 0.2); t.send(" ", 0.3)                           # the model on: LanguageTool off
     text = t.text()
@@ -286,13 +286,13 @@ def test_get_dictionaries_lists_the_languages(editor, make_file):
 
 
 def test_set_up_grammar_offers_the_ways_and_sets_a_model_server(editor, make_file):
-    # A new user gets grammar checking working from one window (Tools > Set up grammar checking). The address offered
+    # A new user gets grammar checking working from one window (Tools > Grammar: install or connect). The address offered
     # is one where nothing listens (Ollama's own may be running on this computer), so the check says so every time
     os.makedirs(os.environ["BLUEEDIT_CONFIG_DIR"], exist_ok=True)
     with open(settings_path(), "w", encoding="utf-8") as f:
         f.write('{ "llmServer": "http://127.0.0.1:9/v1" }\n')
     t = editor(make_file("a.txt", "hello\n"))
-    t.send(alt("t"), 0.8); t.send("u", 1.5)
+    t.send(alt("t"), 0.8); t.send("i", 1.5)
     text = t.text()
     for way in ("A language model here", "Ollama", "LM Studio", "Cloud service", "Another model server", "LanguageTool", "Harper"):
         assert way in text, text
@@ -347,7 +347,7 @@ def test_set_up_grammar_offers_the_cloud_services_by_name(editor, make_file):
     # Claude or OpenAI is chosen from a list, with no address to type: the key is asked for that service, where it is
     # got said; Esc there leaves the settings as they were (nothing is sent anywhere in this test)
     t = editor(make_file("a.txt", "hello\n"))
-    t.send(alt("t"), 0.8); t.send("u", 1.5)
+    t.send(alt("t"), 0.8); t.send("i", 1.5)
     t.send(DOWN * 3, 0.3); t.send("\r", 0.8)                      # cloud service
     text = t.text()
     for service in ("OpenAI", "Claude (Anthropic)", "Gemini (Google)", "DeepSeek"):
@@ -392,7 +392,7 @@ def test_ollama_lists_its_models_and_one_is_chosen(editor, make_file, monkeypatc
     try:
         monkeypatch.setenv("OLLAMA_HOST", f"127.0.0.1:{fake.port}")
         t = editor(make_file("a.txt", "hello\n"))
-        t.send(alt("t"), 0.8); t.send("u", 1.5)
+        t.send(alt("t"), 0.8); t.send("i", 1.5)
         t.send(DOWN, 0.3); t.send("\r", 1.5)                      # Ollama
         text = t.text()
         assert "gemma3:4b" in text and "qwen3:8b" in text and "nomic-embed" not in text, text
@@ -415,7 +415,7 @@ def test_another_model_server_lists_its_models_to_choose_from(editor, make_file)
         with open(settings_path(), "w", encoding="utf-8") as f:
             f.write('{ "llmServer": "http://127.0.0.1:%d/v1" }\n' % fake.port)
         t = editor(make_file("a.txt", "hello\n"))
-        t.send(alt("t"), 0.8); t.send("u", 1.5)
+        t.send(alt("t"), 0.8); t.send("i", 1.5)
         t.send(DOWN * 4, 0.3); t.send("\r", 0.8)                  # another model server
         t.send("\r", 0.6)                                         # its address, kept from the settings
         t.send("\r", 1.5)                                         # no key
@@ -435,7 +435,7 @@ def test_another_model_server_lists_its_models_to_choose_from(editor, make_file)
 def test_lm_studio_not_running_says_what_to_do(editor, make_file):
     # nothing at LM Studio's address (port 1234 unused here): the steps to get it going, and nothing changed
     t = editor(make_file("a.txt", "hello\n"))
-    t.send(alt("t"), 0.8); t.send("u", 1.5)
+    t.send(alt("t"), 0.8); t.send("i", 1.5)
     t.send(DOWN * 2, 0.3); t.send("\r", 4.0)                      # LM Studio: a refused connection takes ~2 s on Windows
     text = t.text()
     assert "LM Studio does not answer at 127.0.0.1:1234" in text and "lmstudio.ai" in text, text
@@ -447,7 +447,7 @@ def test_remove_lists_what_is_installed_and_esc_removes_nothing(editor, make_fil
     # Set up grammar checking > Remove: this computer's own parts are listed (the runner's too), so only Esc here;
     # the listing and deleting are unit-tested on folders of their own (ProofingToolsTests)
     t = editor(make_file("a.txt", "hello\n"))
-    t.send(alt("t"), 0.8); t.send("u", 1.5)
+    t.send(alt("t"), 0.8); t.send("i", 1.5)
     assert "Remove what was installed here..." in t.text(), t.text()
     t.send("\t", 0.3); t.send("\r", 1.5)                          # Tab to the button under the list
     text = t.text()

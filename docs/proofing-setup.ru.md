@@ -28,7 +28,7 @@ YandexGPT 5 Lite** — самый полный вариант; без видео
 
 ## Быстрее всего: из редактора
 
-**Tools → Set up grammar checking…** включает одну проверку, ничего не надо знать заранее:
+**Tools → Grammar: install or connect…** включает одну проверку, ничего не надо знать заранее:
 
 | Выбор | Что происходит |
 |---|---|
@@ -169,7 +169,7 @@ Spelling provider… → Hunspell**. Файл ищется по имени яз�
    `jdk-21…-jre` из архива — в `jre\`).
 2. **LanguageTool**: <https://languagetool.org/download/LanguageTool-stable.zip> (~240 МБ). Распакуйте так, чтобы
    получилось `BlueEdit\languagetool\languagetool-server.jar` (содержимое папки `LanguageTool-6.x` — в `languagetool\`).
-3. В BlueEdit — **Tools → Grammar checking… → LanguageTool**. Запускается при первой проверке (5–12 с), занимает
+3. В BlueEdit — **Tools → Grammar: what it checks… → LanguageTool**. Запускается при первой проверке (5–12 с), занимает
    около 0,7–1 ГБ памяти, закрывается вместе с редактором.
 
 Проверить вручную (как это делает BlueEdit):
@@ -219,7 +219,7 @@ Hugging Face (Files → файл → «SHA256»). Подойдёт и любая
 Модель должна помещаться в видеопамять **вместе с тем, что там уже есть** (браузер, игры, другая модель). Если не
 помещается, llama.cpp не запустится — в строке состояния будет `GRAMMAR LLM failed`.
 
-В BlueEdit — **Tools → Grammar checking… → Language model**, модель — **Tools → Grammar model…** (Auto берёт лучшую
+В BlueEdit — **Tools → Grammar: what it checks… → Language model**, модель — **Tools → Grammar: model…** (Auto берёт лучшую
 из установленных: YandexGPT, Gemma 3 12B, Qwen3 8B, Qwen3 14B, Gemma 3 4B, Phi-4-mini).
 
 ### Edge Canary (корректор Edge)
@@ -231,7 +231,7 @@ Hugging Face (Files → файл → «SHA256»). Подойдёт и любая
 2. Флаги включать не нужно: BlueEdit сам запускает скрытый Canary с нужными ключами
    (`--enable-features=AIProofreadingAPI --enable-blink-features=AIProofreaderAPI`) и своим профилем
    `BlueEdit\edge-profile`. Ваш Canary и его профиль не затрагиваются.
-3. В BlueEdit — **Tools → Grammar checking… → Edge**. При первом включении Edge скачивает модель (~1,2 ГБ, около
+3. В BlueEdit — **Tools → Grammar: what it checks… → Edge**. При первом включении Edge скачивает модель (~1,2 ГБ, около
    минуты).
 
 Требования Microsoft: видеокарта от 5,5 ГБ, 20 ГБ свободного места на диске с профилем (при остатке меньше 10 ГБ Edge
@@ -264,7 +264,7 @@ Hugging Face (Files → файл → «SHA256»). Подойдёт и любая
 `await Proofreader.availability({expectedInputLanguages: ["en"]})` — `available` или `downloadable`.
 
 Кроме флагов корректору нужна конфигурация экспериментов, которую Chrome сам получает от Google в обычном профиле: в
-новом пустом профиле корректора не будет. Поэтому BlueEdit (**Tools → Grammar checking → Chrome**) запускает скрытый
+новом пустом профиле корректора не будет. Поэтому BlueEdit (**Tools → Grammar: what it checks → Chrome**) запускает скрытый
 Chrome со своим профилем (`%LOCALAPPDATA%\BlueEdit\chrome-profile`) и перед каждым запуском копирует в него из
 `Local State` вашего Chrome только список флагов и ключи `variations_*` (ту самую конфигурацию) — ни истории, ни
 cookies, ни паролей, ничего больше. Модель (117 МБ) скачивается в этот профиль при первом использовании. Только
@@ -309,7 +309,7 @@ cookies, ни паролей, ничего больше. Модель (117 МБ)
 |---|---|
 | `Grammar (LanguageTool): LanguageTool not installed in …` | нет `jre\bin\java.exe` или `languagetool\languagetool-server.jar` по этому пути — `install.ps1 -LanguageTool`, `check.ps1` |
 | `Grammar (Language model): llama.cpp or a model not found in …` | нет `llm\bin\llama-server.exe` или ни одной модели в `llm\models` — `install.ps1 -Llm` |
-| `Grammar (Language model): language model did not start: …` | не хватило видеопамяти (закройте то, что её занимает, или возьмите модель меньше в **Tools → Grammar model…**); для CUDA не распакован `cudart-…zip`; драйвер NVIDIA старше нужного (возьмите сборку CUDA 12.4 или Vulkan: `install.ps1 -Llm -Gpu vulkan -Force`) |
+| `Grammar (Language model): language model did not start: …` | не хватило видеопамяти (закройте то, что её занимает, или возьмите модель меньше в **Tools → Grammar: model…**); для CUDA не распакован `cudart-…zip`; драйвер NVIDIA старше нужного (возьмите сборку CUDA 12.4 или Vulkan: `install.ps1 -Llm -Gpu vulkan -Force`) |
 | `Grammar (Edge): Microsoft Edge not found` | нет Edge Canary (и обычного Edge) — `install.ps1 -EdgeCanary`, или путь в `edgePath` неверный |
 | `Grammar (Edge): … has no proofreader` или `… does not answer (try Edge Canary)` | выбран Edge без работающего корректора (обычный Edge 154: объект есть, но не отвечает), или обновление его убрало — поставьте Canary или укажите в `edgePath` другую сборку |
 | `Grammar (Edge): … unavailable on this computer` | компьютер не проходит по требованиям Microsoft (`edge://on-device-internals`) |

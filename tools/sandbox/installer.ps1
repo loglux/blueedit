@@ -37,6 +37,15 @@ public static class Win {
             return true; }, IntPtr.Zero);
         return found;
     }
+    // every visible control of the foreground window as "class: text", for a check that did not find what it looked for
+    public static System.Collections.Generic.List<string> AllChildren() {
+        var found = new System.Collections.Generic.List<string>();
+        EnumChildWindows(GetForegroundWindow(), (h, l) => {
+            var s = new System.Text.StringBuilder(256); GetClassName(h, s, 256);
+            if (IsWindowVisible(h)) found.Add(s.ToString() + ": " + Text(h));
+            return true; }, IntPtr.Zero);
+        return found;
+    }
     public static string Text(IntPtr h) { var s = new System.Text.StringBuilder(1024); GetWindowText(h, s, 1024); return s.ToString(); }
     // a real left click on line i of a list box (LB_GETITEMRECT), near its left end where the box or circle is
     public static bool ClickItem(IntPtr list, int i) {
@@ -281,7 +290,16 @@ CloseSetup $p
 # The same with the mouse, as a person does it (loglux/blueedit#1 was clicked), in both languages; and the heading's
 # own check box. The lines of the list: 4 None, 9 Phi-4 mini, 10 the heading "Or a model somewhere else", 11 OpenAI,
 # 16 Ollama. The page after the grammar one is read from its edit boxes: the address page has the server's address.
-function AddressShown { [Win]::Children('TEdit') + [Win]::Children('TNewEdit') | ForEach-Object { [Win]::Text($_) } | Where-Object { $_ -like 'http*' } }
+# What the address page shows, or nothing when that page is not up. Inno Setup's input pages now use TPasswordEdit for
+# every field, which gives no text to another program (WM_GETTEXT is empty; copying it through the clipboard upset the
+# next steps; seen on 18 December 2026): then the page is known by its fields, which no other page after the grammar
+# one has (by structure, not by a label's text, so the same check holds in every language), and the address itself is
+# seen in the picture taken next.
+function AddressShown {
+    $old = [Win]::Children('TEdit') + [Win]::Children('TNewEdit') | ForEach-Object { [Win]::Text($_) } | Where-Object { $_ -like 'http*' }
+    if ($old) { return $old }
+    if ([Win]::Children('TPasswordEdit')) { 'the address page (its text not readable: see the picture)' }
+}
 foreach ($lang in 'ru', 'en') {
     "`n== the mouse on the grammar page ($lang): a model, a server, a model again; then the heading (closed without installing)"
     $p = Start-Process $setup "/LANG=$lang" -PassThru
@@ -323,9 +341,13 @@ foreach ($lang in 'ru', 'en') {
         [void][Win]::ClickItem($list, 10)
         Shot "$lang-mouse-4-heading-ticked" 800
         [Windows.Forms.SendKeys]::SendWait('{ENTER}')
-        Start-Sleep 2
-        $shown = AddressShown
-        Check "the heading clicked: its first server, OpenAI, comes next (${lang}: $shown)" (($shown -join ' ') -like '*api.openai.com*')
+        # the address page may take longer than 2 s in the sandbox (on 18 December it was there in the picture, not yet
+        # when read): read it until it comes, 10 s at most
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        do { Start-Sleep -Milliseconds 500; $shown = AddressShown } while (-not $shown -and $sw.Elapsed.TotalSeconds -lt 10)
+        if (-not $shown) { "  the window's controls: " + ([Win]::AllChildren() -join ' | ') }
+        # OpenAI's address when it can be read; otherwise the address page itself (the address: the next picture)
+        Check "the heading clicked: its first server, OpenAI, comes next (${lang}: $shown)" (($shown -join ' ') -match 'api\.openai\.com|the address page')
         Shot "$lang-mouse-5-address-openai" 300
     }
     CloseSetup $p

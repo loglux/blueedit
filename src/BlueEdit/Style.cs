@@ -104,7 +104,7 @@ static partial class StyleAdvisor
         var improved = (doc.RootElement.GetProperty("improved").GetString() ?? text).TrimEnd();
         // a translation is not a better wording: the check of the alphabet that chooses the paragraph's language first
         if (language is not (null or "auto") && ParagraphLanguage.DominantScript(improved) is { } script && script != ParagraphLanguage.ScriptOf(language))
-            throw new InvalidOperationException("the model answered in another language; try again or pick another model (Tools > Grammar model)");
+            throw new InvalidOperationException("the model answered in another language; try again or pick another model (Tools > Grammar: model)");
         var notes = doc.RootElement.TryGetProperty("changes", out var cs) && cs.ValueKind == JsonValueKind.Array
             ? cs.EnumerateArray().Select(c => (Original: Str(c, "original"), Reason: Str(c, "reason"))).ToList()
             : new();

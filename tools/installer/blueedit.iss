@@ -4,7 +4,7 @@
 ; For the current user only, no administrator: the checkers and models the editor downloads live in the user's
 ; %LOCALAPPDATA%\BlueEdit anyway. The grammar checkers (a page of their own: models by the video card, or a model
 ; server) and the code tools (on the tasks page) are downloaded by be.exe itself (be --install-proofing,
-; be --install-tools), from the same sources and with the same checksums as Tools > Set up grammar checking and
+; be --install-tools), from the same sources and with the same checksums as Tools > Grammar: install or connect and
 ; Tools > Code tools, and turned on by it (be --grammar, be --model-server); InstallerTests keeps the names here in
 ; step with the code. Silently: /GRAMMAR=harper,languagetool,yandexgpt.
 
@@ -129,8 +129,8 @@ en.GroupServer=Or a model somewhere else
 ru.GroupServer=Или модель в другом месте
 en.Ollama=Ollama, already installed
 ru.Ollama=Ollama, уже установленная
-en.OllamaNote=Ollama (ollama.com) on this or another computer: its address comes next; the model is the one it has (another: Tools > Grammar model). No key.
-ru.OllamaNote=Ollama (ollama.com) на этом или другом компьютере: адрес — дальше; модель берётся та, что в ней есть (другую — Инструменты > Модель грамматики). Ключ не нужен.
+en.OllamaNote=Ollama (ollama.com) on this or another computer: its address comes next; the model is the one it has (another: Tools > Grammar: model). No key.
+ru.OllamaNote=Ollama (ollama.com) на этом или другом компьютере: адрес — дальше; модель берётся та, что в ней есть (другую — Инструменты > Грамматика: модель). Ключ не нужен.
 en.LmStudio=LM Studio, already installed
 ru.LmStudio=LM Studio, уже установленная
 en.LmStudioNote=LM Studio (lmstudio.ai) with its server on (the Developer tab): its address comes next; the model is the one it has. No key.
@@ -157,10 +157,10 @@ en.DeepSeekNote=Paragraphs are sent to DeepSeek. The key: platform.deepseek.com,
 ru.DeepSeekNote=Абзацы отправляются в DeepSeek. Ключ — на platform.deepseek.com, баланс пополняется заранее. Предложена deepseek-flash.
 en.OtherCloud=Another service with a key
 ru.OtherCloud=Другой сервис по ключу
-en.OtherCloudNote=Any service with an API like OpenAI's: its address is in its documentation; the model is chosen later from its list (Tools > Grammar model).
-ru.OtherCloudNote=Любой сервис с API как у OpenAI: адрес — в его документации; модель выбирается потом из его списка (Инструменты > Модель грамматики).
-en.ServerLater=All of this can be changed later: Tools > Set up grammar checking connects a service (its address and key); Tools > Grammar model picks one of its models.
-ru.ServerLater=Всё это можно поменять потом: Инструменты > Настроить проверку грамматики подключает сервис (адрес, ключ); Инструменты > Модель грамматики выбирает одну из его моделей.
+en.OtherCloudNote=Any service with an API like OpenAI's: its address is in its documentation; the model is chosen later from its list (Tools > Grammar: model).
+ru.OtherCloudNote=Любой сервис с API как у OpenAI: адрес — в его документации; модель выбирается потом из его списка (Инструменты > Грамматика: модель).
+en.ServerLater=All of this can be changed later in the editor: "Tools > Grammar: install or connect" for the service, its address and key; "Tools > Grammar: model" for another of its models.
+ru.ServerLater=Всё это можно поменять потом в редакторе: «Инструменты > Грамматика: установить или подключить» — сервис, адрес и ключ; «Инструменты > Грамматика: модель» — другая из его моделей.
 en.ServerKeyKept=The key is kept apart, encrypted for your Windows account.
 en.ServerNoKeyYet=The key may be left empty and given later in the editor.
 en.Checking=Checking the server...
@@ -201,8 +201,8 @@ en.typescript=typescript: JavaScript and TypeScript (27 MB)
 ru.typescript=typescript: JavaScript и TypeScript (27 МБ)
 en.Downloading=Downloading what was chosen; a console window shows how it goes...
 ru.Downloading=Скачивается выбранное; ход виден в окне консоли...
-en.SomeFailed=Some of what was chosen could not be installed: the console window said what. BlueEdit itself is installed; Tools > Set up grammar checking and Tools > Code tools can try again.
-ru.SomeFailed=Часть выбранного поставить не удалось: в окне консоли было сказано, что именно. Сам BlueEdit установлен; Инструменты > Настроить проверку грамматики и Инструменты > Инструменты для кода могут попробовать ещё раз.
+en.SomeFailed=Some of what was chosen could not be installed: the console window said what. BlueEdit itself is installed; "Tools > Grammar: install or connect" and "Tools > Code tools" can try again.
+ru.SomeFailed=Часть выбранного поставить не удалось: в окне консоли было сказано, что именно. Сам BlueEdit установлен; «Инструменты > Грамматика: установить или подключить» и «Инструменты > Инструменты для кода» могут попробовать ещё раз.
 en.RemoveData=Also remove what BlueEdit downloaded (grammar checkers, models, code tools)?%n%n%1%n%nYour settings and dictionary stay in %2.
 ru.RemoveData=Удалить и то, что скачал BlueEdit (проверку грамматики, модели, серверы для кода)?%n%n%1%n%nНастройки и словарь останутся в %2.
 
@@ -456,7 +456,7 @@ var
   Lines: TArrayOfString;
   Asked: Boolean;
   Code, P, MB: Integer;
-  Card, Rest, Name, Task, Sub, Best, Need, AnswerFile: string;
+  Card, CardLine, Rest, Name, Task, Sub, Best, Need, AnswerFile: string;
 begin
   GrammarFilled := True;
   ExtractTemporaryFile('be.exe');
@@ -465,13 +465,14 @@ begin
     ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) and LoadStringsFromFile(AnswerFile, Lines)
     and (Answer(Lines, 'card ') <> '');
   Card := Answer(Lines, 'card ');
-  if not Asked then Sub := CustomMessage('CardUnknown')
-  else if Card = 'none' then Sub := CustomMessage('CardNone')
+  { the card's line, on the model group's heading (its own variable: Sub is each item's right column) }
+  if not Asked then CardLine := CustomMessage('CardUnknown')
+  else if Card = 'none' then CardLine := CustomMessage('CardNone')
   else
   begin
     P := Pos(' ', Card);
     MB := StrToIntDef(Copy(Card, 1, P - 1), 0);
-    Sub := FmtMessage(CustomMessage('CardMemory'), [Copy(Card, P + 1, MaxInt), IntToStr((MB + 512) div 1024)]);
+    CardLine := FmtMessage(CustomMessage('CardMemory'), [Copy(Card, P + 1, MaxInt), IntToStr((MB + 512) div 1024)]);
   end;
   Best := Answer(Lines, 'recommended ');
 
@@ -483,7 +484,7 @@ begin
   if IsInstalled(Lines, 'languagetool') then Sub := CustomMessage('Installed') else Sub := CustomMessage('LanguageToolSize');
   GrammarList.AddCheckBox(CustomMessage('LanguageTool'), Sub, 0, False, True, False, False, nil);
   Remember('languagetool', CustomMessage('LanguageToolNote'));
-  GrammarList.AddGroup(CustomMessage('GroupModel'), Sub, 0, nil);
+  GrammarList.AddGroup(CustomMessage('GroupModel'), CardLine, 0, nil);
   Remember('', CustomMessage('ModelGroupNote'));
   NoModelItem := GrammarList.AddRadioButton(CustomMessage('NoModel'), '', 0, True, True, nil);
   Remember('', CustomMessage('NoModelNote'));
@@ -565,7 +566,7 @@ begin
 end;
 
 { The model kept for the server chosen: a cloud service's recommended one; none for a server of the user's own, where
-  the editor takes the model the server has (Tools > Grammar model chooses another from its list). Nobody types one. }
+  the editor takes the model the server has (Tools > Grammar: model chooses another from its list). Nobody types one. }
 function ServerModel: string;
 var
   Address: string;
@@ -628,7 +629,7 @@ begin
     SetEnvironmentVariable('BLUEEDIT_LLM_KEY', '');
     WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
   end;
-  { the model is not held to here: what a service has is for the editor's set-up to show (Tools > Grammar model) }
+  { the model is not held to here: what a service has is for the editor's set-up to show (Tools > Grammar: model) }
   if not LoadStringsFromFile(AnswerFile, Lines) or (GetArrayLength(Lines) = 0) or (Lines[0] = 'ok') or (Lines[0] = 'model') then exit;
   Host := Address;
   P := Pos('://', Host);
@@ -737,7 +738,7 @@ begin
     if not RunEditorQuietly('--model-server "' + Address + '" "' + Model + '"') then Failed := True;
     SetEnvironmentVariable('BLUEEDIT_LLM_KEY', '');
   end;
-  { the checkers chosen are turned on once they are there; one that failed is left for Tools > Set up grammar checking }
+  { the checkers chosen are turned on once they are there; one that failed is left for Tools > Grammar: install or connect }
   if (Engines <> '') and not Failed then RunEditorQuietly('--grammar ' + Engines);
   if (Tools <> '') and not RunEditor('--install-tools ' + Tools) then Failed := True;
   if Failed then SuppressibleMsgBox(CustomMessage('SomeFailed'), mbInformation, MB_OK, IDOK);

@@ -75,6 +75,18 @@ def test_alt_v_opens_the_view_menu_and_s_l_r_pick_a_view(live):
     live.send(alt("v"), 0.7); live.send("l", 0.7); assert "LIVE" in live.status()
 
 
+def test_an_image_that_cannot_be_shown_says_why_once(editor, make_file):
+    # loglux/blueedit#2: Obsidian's ![[...]] stayed text in the classic console and nothing said why. This pseudo-console
+    # shows no Sixel, so the status line says it, with the menu item that tells more; the source view says nothing
+    t = editor(make_file("photo-note.md", "# Notes\n\n![[photo.png]]\n\nText.\n"))
+    assert t.wait_for("shown as text", 8), t.text()
+    assert "View > Images" in t.text()
+    quiet = editor(make_file("source.md", "# Notes\n\n![[photo.png]]\n"))
+    quiet.send(alt("v"), 0.5); quiet.send("s", 0.5)                 # View > Markdown: source, before the 3 s pass
+    time.sleep(5)
+    assert "shown as text" not in quiet.text()
+
+
 def test_math_is_rendered_in_unicode(editor, make_file):
     src = ("# Formulas\n\n"
            "Inline: $E = mc^2$ and $\\alpha + \\beta \\le \\gamma$ here.\n"
@@ -337,7 +349,7 @@ def test_grammar_model_is_chosen_from_the_tools_menu(editor, make_file, tmp_path
     t = editor(make_file("m.md", "text\n"))
     t.send(alt("t"), 0.4)
     t.send("e", 0.8)
-    assert t.has_dialog("Grammar model") and "Auto: the best one installed (Gemma 3 12B)" in t.text()
+    assert t.has_dialog("Grammar: model") and "Auto: the best one installed (Gemma 3 12B)" in t.text()
     assert "Phi-4-mini" in t.text()
     t.send(DOWN, 0.2); t.send(DOWN, 0.2); t.send("\r", 0.8)            # the second model: Phi-4-mini
     assert '"llmModel": "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"' in open(settings, encoding="utf-8").read()

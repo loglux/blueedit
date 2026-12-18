@@ -38,6 +38,25 @@ public sealed class UiTests : IDisposable
         Assert.Contains("ru", Ui.Available());
     }
 
+    // a download's size in the interface's words and the system's numbers: "4,4 МБ" in Russian, not "4.4 MB"
+    [Fact]
+    public void A_size_is_written_in_the_interfaces_words_and_the_systems_numbers()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+            Assert.True(Ui.Use("ru"));
+            Assert.Equal("4,4 МБ", Ui.Size("4.4 MB"));
+            Assert.Equal("2,3 ГБ", Ui.Size("2.3 GB"));
+            Assert.Equal("~530 MB", Ui.Size("~530 MB"));                  // not a plain size: as it is
+            Ui.Use("en");
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            Assert.Equal("4.4 MB", Ui.Size("4.4 MB"));
+        }
+        finally { Ui.Use("en"); System.Globalization.CultureInfo.CurrentCulture = culture; }
+    }
+
     [Fact]
     public void A_users_file_adds_a_language_and_changes_strings()
     {

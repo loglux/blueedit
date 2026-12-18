@@ -52,7 +52,7 @@ if (args is ["--video-card"])
         if (ProofingTools.Installed(part, installed)) Console.WriteLine("installed " + part);
     return;
 }
-// the checkers to have on, as Tools > Grammar checking sets them (the installer, once it has installed them)
+// the checkers to have on, as Tools > Grammar: what it checks sets them (the installer, once it has installed them)
 if (args is ["--grammar", var engines])
 {
     var on = engines.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(e => e.ToLowerInvariant()).ToList();
@@ -64,7 +64,7 @@ if (args is ["--grammar", var engines])
     Settings.SetValue(Settings.FilePath, "grammar", "[" + string.Join(", ", on.Select(JsonString)) + "]");
     return;
 }
-// a model server for grammar, as Tools > Set up grammar checking > Another model server sets it; the key, if any,
+// a model server for grammar, as Tools > Grammar: install or connect > Another model server sets it; the key, if any,
 // comes in BLUEEDIT_LLM_KEY, never on the command line (where other programs and logs see it)
 // the installer's check of a model server before it is kept: the first line says what was found (ok, key, unreachable,
 // model, other), the second the details; the key, as below, in BLUEEDIT_LLM_KEY
@@ -121,8 +121,8 @@ if (args.Length >= 1 && args[0] == "--install-proofing")
         Console.WriteLine("    harper       ~60 MB  Apache 2.0            English" + (ProofingTools.HasHarper(homes) ? "  (installed)" : ""));
         Console.WriteLine("    languagetool  530 MB LGPL, with Java       31 languages" + (ProofingTools.HasLanguageTool(homes) ? "  (installed)" : ""));
         Console.WriteLine();
-        Console.WriteLine("A model server at an address (Ollama, LM Studio, a cloud API) needs nothing here: Tools > Set up grammar checking.");
-        Console.WriteLine("Then turn the checker on in Tools > Grammar checking.");
+        Console.WriteLine("A model server at an address (Ollama, LM Studio, a cloud API) needs nothing here: Tools > Grammar: install or connect.");
+        Console.WriteLine("Then turn the checker on in Tools > Grammar: what it checks.");
         Console.WriteLine();
         Console.WriteLine("Spelling dictionaries (Hunspell, from LibreOffice; " + (OperatingSystem.IsWindows() ? "used when Spelling provider is Hunspell" : "the spelling on this system") + "):");
         foreach (var d in ProofingTools.Dictionaries)

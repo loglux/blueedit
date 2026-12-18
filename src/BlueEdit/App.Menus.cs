@@ -158,14 +158,16 @@ sealed partial class App
                 new MenuItem(T("Ne_xt problem"), "Shift+F7", () => NextProblem(false)),
                 new MenuItem(T("Pre_vious problem"), "", () => NextProblem(true)),
                 new MenuItem(T("S_tyle suggestions"), "Ctrl+F7", StyleSuggest),
-                new MenuItem(T("St_yle options..."), "", StyleOptions) { Value = () => $"{settings.StyleFocus.Count}/{StyleAdvisor.Focuses.Length}" },
+                new MenuItem(T("St_yle options..."), "", StyleOptions) { Value = () => Tf("{0} of {1}", settings.StyleFocus.Count, StyleAdvisor.Focuses.Length) },
                 new MenuItem(T("Spell _check"), "F8", ToggleSpell) { On = () => editor.SpellOn },
                 new MenuItem(T("Spelling l_anguages..."), "", SpellingLanguages) { Value = SpellingLanguagesNow },
                 new MenuItem(T("Spelling _provider..."), "", SpellingProvider) { Value = SpellingProviderNow },
                 new MenuItem(T("Get spelling _dictionaries..."), "", GetDictionaries),
-                new MenuItem(T("Set _up grammar checking..."), "", SetUpGrammar),
-                new MenuItem(T("Gra_mmar checking..."), "", GrammarSettings) { On = () => settings.Grammar.Count > 0, Value = GrammarNow },
-                new MenuItem(T("Grammar mod_el..."), "", GrammarModel) { Value = GrammarModelNow },
+                // one subject, three things to do with it: the names say which (they were Set up grammar checking,
+                // Grammar checking and Grammar model, taken for one item named two ways: loglux/blueedit#1)
+                new MenuItem(T("Gra_mmar: what it checks..."), "", GrammarSettings) { On = () => settings.Grammar.Count > 0, Value = GrammarNow },
+                new MenuItem(T("Grammar: mod_el..."), "", GrammarModel) { Value = GrammarModelNow },
+                new MenuItem(T("Grammar: _install or connect..."), "", SetUpGrammar),
                 new MenuItem(T("Ignored _rules..."), "", IgnoredRulesDialog) { Value = () => settings.IgnoredRules.Count > 0 ? settings.IgnoredRules.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "" },
                 new MenuItem(T("Settin_gs..."), "", ShowSettings),
                 new MenuItem(T("Code too_ls..."), "", ShowCodeTools),
@@ -190,7 +192,7 @@ sealed partial class App
             }),
         })
         {
-            Opened = ProofingTools.LookForVideoCard,     // so that Tools > Set up grammar checking finds the answer ready
+            Opened = ProofingTools.LookForVideoCard,     // so that Tools > Grammar: install or connect finds the answer ready
             Right = ClockText,
         };
         app.Menu = buildMenu();

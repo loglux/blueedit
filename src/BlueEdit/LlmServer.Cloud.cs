@@ -127,9 +127,9 @@ sealed partial class LlmServer
     {
         var said = ErrorMessage(answer);
         if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new HttpRequestException($"{e.Host} refused the key ({(int)resp.StatusCode}): check it in Tools > Set up grammar checking");
+            throw new HttpRequestException($"{e.Host} refused the key ({(int)resp.StatusCode}): check it in Tools > Grammar: install or connect");
         if (e.Model.Trim().Length == 0 && Regex.IsMatch(said, @"\bmodel\b", RegexOptions.IgnoreCase))
-            throw new HttpRequestException($"{e.Host} needs a model's name: Tools > Grammar model");
+            throw new HttpRequestException($"{e.Host} needs a model's name: Tools > Grammar: model");
         if (resp.StatusCode != HttpStatusCode.TooManyRequests) return;
         var wait = RetryAfter(resp.Headers.RetryAfter, said, answer) ?? TimeSpan.FromMinutes(1);
         PausedUntil = DateTime.Now + wait;

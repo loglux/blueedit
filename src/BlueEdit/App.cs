@@ -89,7 +89,7 @@ sealed partial class App : IDisposable
     int folderPick;
     SearchOptions? folderOptions;
     string folderWhat = "matches";    // what the list holds: "matches" (Alt+F7) or "references to x" (Alt+F12)
-    // ---------- Tools > Set up grammar checking (ProofingTools.cs) ----------
+    // ---------- Tools > Grammar: install or connect (ProofingTools.cs) ----------
     // One place to get grammar checking working: a language model here (a video card helps), a model server at an
     // address (nothing to install here), LanguageTool or Harper (no video card needed). Installed in the background, the
     // steps in the status line; the checker is turned on when it is there.
@@ -129,7 +129,7 @@ sealed partial class App : IDisposable
         editor.CursorMoved += () => { if (noteFresh) noteFresh = false; else note = ""; if (editor.Row != signatureRow) signature = null; };
         SyncTerminalProfile();
         if (settingsError != null) Note(Tf("Settings: {0}", settingsError));
-        app.Tick = () => { CheckDisk(); ReportGrammarFailures(); SyncLanguageServer(); StoreRecovery(); };
+        app.Tick = () => { CheckDisk(); ReportGrammarFailures(); SyncLanguageServer(); StoreRecovery(); SayWhyNoImages(); };
         escapeClose = EscapeClose;
         editor.EscapeAction = escapeClose;
         // Esc closes: with "escapeQuits", and the settings file opened over another one, which is a page to go back from
@@ -152,8 +152,10 @@ sealed partial class App : IDisposable
             Theme = Themes.Get(settings.Theme, settings.Colors),
             Tabs = () => docs.Select((d, i) => (NameOf(PathOf(i)), IsModified(i), i == cur)).ToList(),
             Status = StatusText,
+            // F7 is "Fix" (the speller's words, a grammar finding's or a code error's fixes), so that it does not read as F8's
+            // "Spell on/off" (both were "Орфо" in Russian, seen on 18 December 2026)
             Hints = new[] { ("F1", "Help"), ("F2", "Save"), ("F3", "Open"), ("F4", "Column"), ("F5", "Next"), ("F6", "Window"), ("^F", "Find"),
-                            ("^R", "Replace"), ("^G", "Goto"), ("F7", "Spell"), ("F9", "Menu"), ("F8", "Spell on/off"), ("Alt+Z", "Wrap"),
+                            ("^R", "Replace"), ("^G", "Goto"), ("F7", "Fix"), ("F9", "Menu"), ("F8", "Spell on/off"), ("Alt+Z", "Wrap"),
                             ("^E", "Read"), ("^O", "Outline"), ("F10", "Quit") },
             SwitchTo = Switch,
         };

@@ -95,6 +95,10 @@ $transcript = Join-Path $out 'transcript.txt'
 if (Test-Path $transcript) { Get-Content $transcript -Encoding utf8 }
 if (-not (Test-Path (Join-Path $out 'done.txt'))) { Write-Host "not finished in $TimeoutMinutes min (see $out)" -ForegroundColor Red; exit 1 }
 if (Get-Command wsb -ErrorAction SilentlyContinue) { foreach ($id in @(wsb list)) { wsb stop --id $id } }
+# the sandbox's window stays behind its stopped sandbox, asking "The connection ... was lost. Reconnect?": closed too
+# (only one sandbox runs at a time, checked above, so it is this one's)
+Start-Sleep 2
+Get-Process WindowsSandboxRemoteSession, WindowsSandboxClient -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Write-Host "`nfinished in $([int]$sw.Elapsed.TotalMinutes) min; the sandbox is closed and gone" -ForegroundColor Green
 if ($Images) {
     $shots = Join-Path (Split-Path $repoTools) 'docs\screenshots'

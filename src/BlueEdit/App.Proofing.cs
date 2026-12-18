@@ -134,7 +134,7 @@ sealed partial class App
         if (editor.ParagraphAt(editor.Row) is not { } p) { Note(T("Style: put the caret in a paragraph of text")); return; }
         if (SharedLlm(settings) is not { } server)
         {
-            Note(Tf("Style needs a language model in {0}: Tools > Set up grammar checking > A language model here", LlmHome(settings)));
+            Note(Tf("Style needs a language model in {0}: Tools > Grammar: install or connect > A language model here", LlmHome(settings)));
             return;
         }
         var text = editor.ParagraphSource(p.First, p.Last);

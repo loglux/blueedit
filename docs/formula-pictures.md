@@ -62,6 +62,9 @@ or Obsidian's `![[graph.png]]`, shows the picture in the reading view and Live p
 - In Live preview the image the caret is on is shown as written, so it can be edited.
 - **View → Images** (`"images": true`) turns them on and off and says why none are shown: no module, a module older
   than the editor (formulas only), or a terminal without Sixel.
+- A Markdown file with an image line that cannot be shown says so once in the status line, a few seconds after the
+  start: "Images in this file are shown as text: not in this terminal (View > Images)" (also: no module, soft wrap
+  off). Not in the source view, where images are text by design.
 - Not yet: an image beside text on one line, or inside a list item or a table (shown as text).
 
 The design, the choices and the measurements: [tech/editing.md](tech/editing.md#formula-pictures-sixel).

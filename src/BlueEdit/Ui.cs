@@ -30,6 +30,16 @@ static class Ui
         catch (FormatException) { return string.Format(CultureInfo.CurrentCulture, english, args); }
     }
 
+    /// <summary>A download's size as the tables write it ("4.4 MB", "2.3 GB") in the interface's words and the system's
+    /// numbers: "4,4 МБ" in Russian. Anything else is given back as it is.</summary>
+    public static string Size(string size)
+    {
+        var parts = size.Split(' ');
+        if (parts.Length != 2 || parts[1] is not ("MB" or "GB")
+            || !double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var n)) return size;
+        return T(parts[1] == "MB" ? "{0} MB" : "{0} GB", n);
+    }
+
     /// <summary>A count in words: <paramref name="one"/> for 1, <paramref name="other"/> else, {0} the count and {1}…
     /// the <paramref name="more"/> values. The table's key is <paramref name="other"/>; its value gives the language's
     /// forms split by "|": two as English has, or three as Russian, Ukrainian and Belarusian have (one, few,

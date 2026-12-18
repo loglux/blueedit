@@ -44,7 +44,7 @@ maps it into the sandbox and runs `tools\sandbox\newcomer.ps1` instead: the zip 
 internet zone mark a browser gives, `be.exe` is started through the shell as a double click starts it, keys are sent
 (`SendKeys`) and the screen is captured after each step into `out\NN-step.png`: the welcome, the menu (F9), F1, typing with
 a mistake for each checker (spelling, Harper, LanguageTool), in English and, only where that Windows has Russian, in
-Russian too, F7, then Tools → Set up grammar checking → Harper and → LanguageTool, waiting for each.
+Russian too, F7, then Tools → Grammar: install or connect → Harper and → LanguageTool, waiting for each.
 The pictures are read by eye; nothing is asserted. About 5 minutes.
 
 `start.ps1 -Images` (`.\tasks.ps1 images-sandbox`) builds the editor and the formula pictures module and runs
@@ -109,7 +109,7 @@ release tar.gz from `publish-linux\` (`tasks publish-linux` first), `walk.py` an
 are copied to a Linux host with Docker (`-HostName user@host`, or the environment variable `BLUEEDIT_LINUX_HOST`). There, for each image
 (Debian 12, Ubuntu 24.04 and Fedora 41 by default; `-Images`), a clean container gets nothing installed. The tar.gz
 is unpacked in `~/Downloads`, `./be` started in a pty, and keys are sent: the welcome, F9, F1, typing with mistakes,
-F7, Tools → Get spelling dictionaries, Tools → Set up grammar checking → Harper (`-LanguageTool`: that too). The
+F7, Tools → Get spelling dictionaries, Tools → Grammar: install or connect → Harper (`-LanguageTool`: that too). The
 harness's Python packages live in a virtual environment on the host (`~/.cache/be-newcomer-venv`), not in the
 containers. The screens come back as text into `%TEMP%\blueedit-linux-newcomer\IMAGE\NN-step.txt`; a row of `~` under
 a line marks its underlined letters. A `log.txt` beside them has the system, what was installed, and whether the
