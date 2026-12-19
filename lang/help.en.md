@@ -10,7 +10,7 @@ Ctrl+Q, F10        | Quit (asks to save changes)
 
 F2, Ctrl+S         | Save
 Shift+F2           | Save as...
-F3                 | Open (file picker)
+F3                 | Open (file picker; type a name or a path, the list goes to the first that begins so)
 Ctrl+N             | New document
 Ctrl+W             | Close document
 File > Info        | Lines, paragraphs, words, characters (file and selection), encoding
@@ -34,6 +34,7 @@ Shift+F6           | Previous document
 Ctrl+PgDn          | Next document
 Ctrl+PgUp          | Previous document
 Alt+1..Alt+9       | Document by number
+Ctrl+P             | Open documents: every one in a list, narrowed as you type its name or folder; Enter goes there
 Window menu        | The open files, • on the current one: Alt+W, then the digit
 Mouse              | Click a tab
 
@@ -48,7 +49,7 @@ Shift+move         | Select
 Ctrl+A             | Select all
 Alt+= / Alt+-      | Select by meaning, wider and back: word, inside quotes or brackets and with them, sentence, line, paragraph, section, file; in code also the block
 F4                 | Column block mode on/off
-Mouse              | Click, drag to select, double click selects a word, the wheel scrolls; right click: a menu with the speller's words for a misspelled word, Cut, Copy, Paste, Select all
+Mouse              | Click, drag to select (beyond the edge it scrolls), double click selects a word, triple click the line, Shift+click extends (where the terminal passes Shift on), the wheel scrolls; a click on the status line's position, encoding, line endings, Markdown view, SPELL or GRAMMAR opens their menu items there; right click: a menu with the speller's words for a misspelled word, Cut, Copy, Paste, Select all
 
 # Editing
 

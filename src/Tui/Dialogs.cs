@@ -579,6 +579,62 @@ public class ListDialog : Modal
     }
 }
 
+/// <summary>
+/// A list narrowed by what is typed (Ctrl+P's list of the open documents, as VS Code and Microsoft Edit have it): the
+/// items that hold every typed word, case aside, in their order. <see cref="ListDialog.Result"/> is the index in the
+/// whole list. Backspace takes back a letter; Esc with something typed clears it, then closes.
+/// </summary>
+public sealed class FilterListDialog : ListDialog
+{
+    readonly IReadOnlyList<string> _all;
+    List<int> _shown;
+    string _typed = "";
+
+    public FilterListDialog(string title, IReadOnlyList<string> items, int selected = 0) : base(title, items, selected)
+    {
+        _all = items;
+        _shown = Enumerable.Range(0, items.Count).ToList();
+    }
+
+    /// <summary>The indexes the typed words leave, in the list's order.</summary>
+    public static List<int> Matching(IReadOnlyList<string> items, string typed)
+    {
+        var words = typed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return Enumerable.Range(0, items.Count)
+            .Where(i => words.All(w => items[i].Contains(w, StringComparison.CurrentCultureIgnoreCase))).ToList();
+    }
+
+    protected override string? Header => Strings.T("Type to narrow: ") + _typed + "_";
+    protected override string Hint => Strings.T("Enter = go there   Esc = cancel");
+    protected override (double W, double H) Size => (0.6, Math.Min(_all.Count + 5, 22));
+
+    protected override void OnActivated(int index)
+    {
+        if (index < 0 || index >= _shown.Count) return;
+        Result = _shown[index]; Closed = true;
+    }
+
+    void Narrow(string typed)
+    {
+        _typed = typed;
+        _shown = Matching(_all, typed);
+        List.Items = _shown.Select(i => _all[i]).ToList();
+        List.Selected = 0;
+    }
+
+    protected internal override void Handle(InputEvent ev)
+    {
+        switch (ev)
+        {
+            case KeyInput { Key: Key.Escape } when _typed.Length > 0: Narrow(""); return;
+            case KeyInput { Key: Key.Backspace } when _typed.Length > 0: Narrow(_typed[..^1]); return;
+            case KeyInput { Key: Key.Character, Character: var c } k when c >= ' ' && (k.Mods & (Mods.Ctrl | Mods.Alt)) == 0:
+                Narrow(_typed + c); return;
+            default: base.Handle(ev); return;
+        }
+    }
+}
+
 /// <summary>Read-only scrollable text (help). Esc or Enter closes.</summary>
 public sealed class TextDialog : ListDialog
 {
@@ -615,7 +671,8 @@ public sealed class FileDialog : ListDialog
 
     string _dir;
     List<string> _entries = new();
-    readonly TextInput? _name;
+    TextInput? _name;                               // Save: the name; Open: what is typed (a name or a path), once typing starts
+    readonly bool _saving;
     TextInput? _newFolder;
     bool _onName;
     string? _message;
@@ -626,19 +683,19 @@ public sealed class FileDialog : ListDialog
     public FileDialog(string title, string? startDir, string? saveName = null) : base(title, Array.Empty<string>())
     {
         _dir = startDir != null && Directory.Exists(startDir) ? startDir : Directory.GetCurrentDirectory();
-        if (saveName != null) { _name = new TextInput(saveName); _onName = true; }
+        if (saveName != null) { _name = new TextInput(saveName); _onName = true; _saving = true; }
         Refresh();
     }
 
-    bool Saving => _name != null;
+    bool Saving => _saving;
 
     protected override string? Header => _dir == Drives ? Strings.T("Drives") : _dir;
     protected override bool HeaderKeepsEnd => true;
     protected override (double W, double H) Size => (0.7, 0.8);
-    protected override int RowsBelow => Saving || _newFolder != null || _message != null ? 2 : 0;
+    protected override int RowsBelow => _name != null || _newFolder != null || _message != null ? 2 : 0;
     protected override string Hint => Saving
         ? Strings.T("Tab list/name   Enter save   F7 new folder   Alt+F1 drives   Esc cancel")
-        : Strings.T("Enter open   F7 new folder   Alt+F1 drives   Esc cancel");
+        : Strings.T("Type a name or a path   Enter open   F7 new folder   Alt+F1 drives   Esc cancel");
 
     /// <summary>The drives: on Windows their roots (C:\, D:\…); elsewhere the home folder, / and mounted disks.</summary>
     static List<string> DriveList()
@@ -662,6 +719,7 @@ public sealed class FileDialog : ListDialog
     {
         _dir = dir;
         _message = null;
+        if (!Saving) { _name = null; _onName = false; }       // Open: what was typed belonged to the folder left
         Refresh();
         if (select != null && _entries.IndexOf(select) is >= 0 and var i) List.Selected = i;
     }
@@ -699,20 +757,27 @@ public sealed class FileDialog : ListDialog
             return;
         }
         if (name.EndsWith(Sep)) { Go(System.IO.Path.Combine(_dir, name.TrimEnd(Sep))); return; }
-        if (_name != null) { _name.Set(name); _onName = true; return; }
+        if (Saving) { _name!.Set(name); _onName = true; return; }
         Path = System.IO.Path.Combine(_dir, name);
         Result = index;
         Closed = true;
     }
 
-    // Enter in the name field: a folder goes there, anything else is the file to save
+    // Enter in the name field: a folder goes there, anything else is the file to save (Save) or to open (Open: a file
+    // that is there, or else the entry the list went to while typing)
     void Accept()
     {
         var text = _name!.Text.Trim();
-        if (text.Length == 0) return;
+        if (text.Length == 0) { if (!Saving && _entries.Count > 0) OnActivated(List.Selected); return; }
         var full = System.IO.Path.IsPathRooted(text) || _dir == Drives ? text : System.IO.Path.Combine(_dir, text);
         if (Directory.Exists(full)) { Go(System.IO.Path.GetFullPath(full)); _name.Set(""); return; }
         if (text.EndsWith(Sep) || text.EndsWith('/')) { _message = Strings.T("No such folder: ") + text; return; }
+        if (!Saving && !File.Exists(full))
+        {
+            if (_entries.Count > 0 && _entries[List.Selected].StartsWith(text, StringComparison.CurrentCultureIgnoreCase)) { OnActivated(List.Selected); return; }
+            _message = Strings.T("No such file: ") + text;
+            return;
+        }
         Path = System.IO.Path.GetFullPath(full);
         Result = 0;
         Closed = true;
@@ -745,7 +810,15 @@ public sealed class FileDialog : ListDialog
         if (_newFolder != null || _onName) _caret = caret;
     }
 
-    protected internal override (int X, int Y)? Cursor => _newFolder != null || (Saving && _onName) ? _caret : null;
+    protected internal override (int X, int Y)? Cursor => _newFolder != null || (_name != null && _onName) ? _caret : null;
+
+    // Open: while a name is typed, the list goes to the first entry that begins with it
+    void FollowTyped()
+    {
+        if (Saving || _name == null || _name.Text.Length == 0) return;
+        int i = _entries.FindIndex(e => e.StartsWith(_name.Text, StringComparison.CurrentCultureIgnoreCase));
+        if (i >= 0) List.Selected = i;
+    }
 
     protected internal override void Handle(InputEvent ev)
     {
@@ -764,19 +837,25 @@ public sealed class FileDialog : ListDialog
             case KeyInput { Key: Key.F1, Mods: Mods.Alt }: Go(Drives, _dir == Drives ? null : System.IO.Path.GetPathRoot(_dir)); return;
             case KeyInput { Key: Key.Tab } when Saving: _onName = !_onName; return;
         }
-        if (Saving && _onName)
+        if (_name != null && _onName)
         {
             switch (ev)
             {
                 case KeyInput { Key: Key.Enter }: Accept(); return;
+                // Open: Esc takes back what was typed first, then closes
+                case KeyInput { Key: Key.Escape } when !Saving && _name.Text.Length > 0: _name = null; _onName = false; _message = null; return;
                 case KeyInput { Key: Key.Escape }: Closed = true; return;
                 case KeyInput { Key: Key.Up or Key.Down or Key.PageUp or Key.PageDown }: _onName = false; List.Handle(ev); return;
                 case MouseInput: _onName = false; base.Handle(ev); return;
-                default: _name!.Handle(ev); return;
+                default: _name.Handle(ev); FollowTyped(); return;
             }
         }
-        // in the list: typing goes to the name field (Save), Backspace goes up a folder
-        if (Saving && ev is KeyInput { Key: Key.Character } k && (k.Mods & ~Mods.Shift) == 0) { _onName = true; _name!.Handle(ev); return; }
+        // in the list: typing goes to the name field (Save; Open: the field appears), Backspace goes up a folder
+        if (ev is KeyInput { Key: Key.Character } k && (k.Mods & ~Mods.Shift) == 0 && _dir != Drives)
+        {
+            _name ??= new TextInput("");
+            _onName = true; _message = null; _name.Handle(ev); FollowTyped(); return;
+        }
         if (ev is KeyInput { Key: Key.Backspace, Mods: Mods.None } && _dir != Drives && _entries.Count > 0) { OnActivated(0); return; }
         base.Handle(ev);
     }

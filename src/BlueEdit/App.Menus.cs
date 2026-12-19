@@ -50,6 +50,7 @@ sealed partial class App
             (Alt('g'), ToggleLineNumbers),
             (Ctrl('e'), () => editor.ToggleReading()),
             (Ctrl('o'), ShowOutline),
+            (Ctrl('p'), ShowOpenDocuments),
             (Ctrl('b'), () => editor.Bold()),
             (Alt('i'), () => editor.Italic()),
             (Alt('c'), () => editor.InlineCode()),
@@ -184,6 +185,7 @@ sealed partial class App
             {
                 new MenuItem(T("_Next"), "F6", NextDoc),
                 new MenuItem(T("_Previous"), "Shift+F6", PrevDoc),
+                new MenuItem(T("_Open documents..."), "Ctrl+P", ShowOpenDocuments),
             }) { More = OpenFilesInMenu },
             new Menu(T("Hel_p"), new[]
             {

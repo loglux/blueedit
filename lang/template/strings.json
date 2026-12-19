@@ -118,6 +118,10 @@
     // ---------- Window ----------
     "_Next": "",
     "_Previous": "",
+    "_Open documents...": "",
+    "Open documents: {0}": "",
+    "Type to narrow: ": "",
+    "Enter = go there   Esc = cancel": "",
 
     // ---------- Help ----------
     "_Keys and commands": "",
@@ -149,12 +153,13 @@
     "Up/Down, PgUp/PgDn scroll     Esc closes": "",
     "↑↓ section   PgUp/PgDn scroll   Esc close": "",
     "Drives": "",
-    "Enter open   F7 new folder   Alt+F1 drives   Esc cancel": "",
+    "Type a name or a path   Enter open   F7 new folder   Alt+F1 drives   Esc cancel": "",
     "Tab list/name   Enter save   F7 new folder   Alt+F1 drives   Esc cancel": "",
     "File name: ": "",
     "New folder: ": "",
     "No access to this folder": "",
     "No such folder: ": "",
+    "No such file: ": "",
     "Could not make the folder: ": "",
 
     // ---------- questions; a button is pressed by its first letter, so the buttons of one question start differently ----------

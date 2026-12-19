@@ -116,6 +116,10 @@
     // ---------- Window ----------
     "_Next": "_Следующее",
     "_Previous": "_Предыдущее",
+    "_Open documents...": "_Открытые документы...",
+    "Open documents: {0}": "Открытые документы: {0}",
+    "Type to narrow: ": "Набирайте, чтобы сузить: ",
+    "Enter = go there   Esc = cancel": "Enter = перейти   Esc = отмена",
 
     // ---------- Help ----------
     "_Keys and commands": "_Клавиши и команды",
@@ -147,12 +151,13 @@
     "Up/Down, PgUp/PgDn scroll     Esc closes": "Вверх/вниз, PgUp/PgDn листают     Esc закрывает",
     "↑↓ section   PgUp/PgDn scroll   Esc close": "↑↓ раздел   PgUp/PgDn листать   Esc закрыть",
     "Drives": "Диски",
-    "Enter open   F7 new folder   Alt+F1 drives   Esc cancel": "Enter открыть   F7 новая папка   Alt+F1 диски   Esc отмена",
+    "Type a name or a path   Enter open   F7 new folder   Alt+F1 drives   Esc cancel": "Наберите имя или путь   Enter открыть   F7 новая папка   Alt+F1 диски   Esc отмена",
     "Tab list/name   Enter save   F7 new folder   Alt+F1 drives   Esc cancel": "Tab список/имя   Enter сохранить   F7 новая папка   Alt+F1 диски   Esc отмена",
     "File name: ": "Имя файла: ",
     "New folder: ": "Новая папка: ",
     "No access to this folder": "Нет доступа к этой папке",
     "No such folder: ": "Нет такой папки: ",
+    "No such file: ": "Нет такого файла: ",
     "Could not make the folder: ": "Не удалось создать папку: ",
 
     // ---------- questions; a button is pressed by its first letter, so the buttons of one question start differently ----------

@@ -34,8 +34,9 @@ The command is `be`. The installer is for the current user, without administrato
 
 
 def release(version):
+    # gh writes UTF-8; read as the system's code page, the Cyrillic in 0.4.12's notes stopped this (18 December 2026)
     data = json.loads(subprocess.run(["gh", "api", f"repos/{REPO}/releases/tags/v{version}"], capture_output=True,
-                                     text=True, check=True).stdout)
+                                     text=True, encoding="utf-8", check=True).stdout)
     setup = next(a for a in data["assets"] if a["name"] == f"blueedit-{version}-win-x64-setup.exe")
     return setup["browser_download_url"], setup["digest"].removeprefix("sha256:").upper(), data["published_at"][:10]
 

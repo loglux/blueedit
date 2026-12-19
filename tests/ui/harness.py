@@ -133,6 +133,25 @@ def click(x: int, y: int) -> str:
     return f"\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m"
 
 
+def shift_click(x: int, y: int) -> str:
+    """Shift + left click (SGR: button 0 with the Shift bit, 4), as a terminal sends it when it passes Shift on."""
+    return f"\x1b[<4;{x};{y}M\x1b[<4;{x};{y}m"
+
+
+def press(x: int, y: int) -> str:
+    """The left button pressed (and held) at column x, row y."""
+    return f"\x1b[<0;{x};{y}M"
+
+
+def drag_to(x: int, y: int) -> str:
+    """The mouse moved with the left button held (SGR: motion, 32)."""
+    return f"\x1b[<32;{x};{y}M"
+
+
+def release(x: int, y: int) -> str:
+    return f"\x1b[<0;{x};{y}m"
+
+
 def right_click(x: int, y: int) -> str:
     """Right click (press and release) at 1-based screen column x, row y."""
     return f"\x1b[<2;{x};{y}M\x1b[<2;{x};{y}m"

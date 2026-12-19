@@ -14,11 +14,15 @@ sealed class MainView(EditorView editor) : IRootView
     public Func<string> Status { get; init; } = () => "";
     public IReadOnlyList<(string Key, string Text)> Hints { get; init; } = Array.Empty<(string, string)>();
     public Action<int>? SwitchTo { get; init; }
+    /// <summary>A left click on the status line, at column x and row y: true when something answered it.</summary>
+    public Func<int, int, bool>? StatusClick { get; init; }
+    int _height;
 
     static Rect EditorArea(int width, int height) => new(0, 2, width, Math.Max(1, height - 4));
 
     public void Draw(Screen s)
     {
+        _height = s.Height;
         editor.SetArea(EditorArea(s.Width, s.Height));
         DrawTabs(s);
         editor.Draw(s);
@@ -68,6 +72,8 @@ sealed class MainView(EditorView editor) : IRootView
                 for (int i = 0; i < _tabSlots.Count; i++)
                     if (m.X >= _tabSlots[i].X && m.X < _tabSlots[i].X + _tabSlots[i].W) { SwitchTo?.Invoke(i); return true; }
                 return false;
+            case MouseInput { Kind: MouseKind.Down, Button: 0 } m when m.Y == _height - 2 && StatusClick != null:
+                return StatusClick(m.X, m.Y);
             case MouseInput m: return editor.HandleMouse(m);
         }
         return false;

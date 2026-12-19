@@ -27,6 +27,20 @@ sealed partial class App
         return new MenuItem($"_{i + 1} {name}{(IsModified(i) ? " *" : "")}", "", () => Switch(i)) { On = () => i == cur, Choice = true };
     });
 
+    // Window > Open documents (Ctrl+P, #279, as VS Code and Microsoft Edit have it): every open document, narrowed by what
+    // is typed (its name or its folder); Enter goes there. The Window menu itself lists only the first nine.
+    void ShowOpenDocuments()
+    {
+        var items = docs.Select((_, i) =>
+        {
+            var path = PathOf(i);
+            var dir = path == null ? "" : System.IO.Path.GetDirectoryName(path) ?? "";
+            return $"{NameOf(path)}{(IsModified(i) ? " *" : "")}   {dir}";
+        }).ToList();
+        var d = app.RunModal(new FilterListDialog(Tf("Open documents: {0}", docs.Count), items, cur));
+        if (d.Result is int i && i != cur) Switch(i);
+    }
+
     void NextDoc() => Switch((cur + 1) % docs.Count);
 
     void PrevDoc() => Switch((cur + docs.Count - 1) % docs.Count);

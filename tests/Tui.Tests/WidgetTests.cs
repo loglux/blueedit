@@ -32,6 +32,23 @@ public class WidgetTests
         Left = new(Key.Left), Right = new(Key.Right), Backspace = new(Key.Backspace), PgDn = new(Key.PageDown), F9 = new(Key.F9);
     static KeyInput Alt(char c) => new(Key.Character, c, Mods.Alt);
 
+    // ---------- a list narrowed by typing (Ctrl+P's open documents) ----------
+    [Fact]
+    public void A_filter_list_keeps_the_items_with_every_typed_word_and_returns_the_index_in_the_whole_list()
+    {
+        string[] items = ["notes.md   C:\\work", "plan.md *   C:\\work\\b", "Notes old.txt   D:\\old", "readme.md   C:\\b"];
+        Assert.Equal([0, 2], FilterListDialog.Matching(items, "NOTES"));
+        Assert.Equal([1, 3], FilterListDialog.Matching(items, "md \\b"));          // words in any order, case aside
+        Assert.Equal([0, 1, 2, 3], FilterListDialog.Matching(items, ""));
+        // typed "reaX", the X taken back, Enter: readme, the fourth of the whole list
+        var term = new FakeTerminal().Type("reaX").Keys(Backspace).Keys(Enter);
+        var dlg = new TuiApp(term).RunModal(new FilterListDialog("Open documents", items, 1));
+        Assert.Equal(3, dlg.Result);
+        // Esc with something typed clears it first; a second Esc closes with nothing chosen
+        var esc = new TuiApp(new FakeTerminal().Type("zzz").Keys(Esc, Esc)).RunModal(new FilterListDialog("Open documents", items));
+        Assert.Null(esc.Result);
+    }
+
     // ---------- prompt ----------
     [Fact]
     public void Prompt_returns_the_typed_text()
@@ -235,6 +252,33 @@ public class WidgetTests
             var term = new FakeTerminal(100, 30).Keys(Down, Enter, Down, Enter);
             var dlg = new TuiApp(term).RunModal(new FileDialog("Open", root));
             Assert.Equal(Path.Combine(root, "sub", "inner.txt"), dlg.Path);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    // #279 (from Microsoft Edit's picker): in Open, what is typed is a name or a path; the list follows the name
+    [Fact]
+    public void File_dialog_open_takes_a_typed_name_or_path()
+    {
+        var root = Directory.CreateTempSubdirectory("tui-files-").FullName;
+        try
+        {
+            var sub = Directory.CreateDirectory(Path.Combine(root, "sub")).FullName;
+            File.WriteAllText(Path.Combine(root, "readme.md"), "x");
+            File.WriteAllText(Path.Combine(sub, "inner.txt"), "x");
+            // "rea": the list goes to readme.md; Enter opens it, though no file is named "rea"
+            var part = new TuiApp(new FakeTerminal(100, 30).Type("rea").Keys(Enter)).RunModal(new FileDialog("Open", root));
+            Assert.Equal(Path.Combine(root, "readme.md"), part.Path);
+            // a path into another folder
+            var path = new TuiApp(new FakeTerminal(100, 30).Type(Path.Combine("sub", "inner.txt")).Keys(Enter)).RunModal(new FileDialog("Open", root));
+            Assert.Equal(Path.Combine(sub, "inner.txt"), path.Path);
+            // a name that is nowhere: said, and the dialog stays open (the script ends while it waits)
+            var term = new FakeTerminal(100, 30).Type("zzz").Keys(Enter);
+            Assert.Throws<InvalidOperationException>(() => new TuiApp(term).RunModal(new FileDialog("Open", root)));
+            Assert.Contains("No such file: zzz", term.All(), StringComparison.Ordinal);
+            // Esc takes the typed name back, a second Esc closes with nothing chosen
+            var none = new TuiApp(new FakeTerminal(100, 30).Type("zzz").Keys(Esc, Esc)).RunModal(new FileDialog("Open", root));
+            Assert.Null(none.Path);
         }
         finally { Directory.Delete(root, true); }
     }

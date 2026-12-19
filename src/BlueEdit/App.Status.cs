@@ -28,13 +28,70 @@ sealed partial class App
         };
     }
 
-    string StatusText() =>
-        $" {NameOf(editor.Path)}{(editor.Modified ? " *" : "")}   {Ui.Tc("status", "Ln")} {editor.Row + 1}/{editor.Lines.Count}  {Ui.Tc("status", "Col")} {editor.Col + 1}{(signature != null ? "  " + signature : "")}{(note != "" ? "  [" + note + "]" : "")}" +
-        $"   {editor.LangName}  {editor.FileFormat}   {(editor.ColumnMode ? Ui.Tc("status", "COLUMN") : Ui.Tc("status", "STREAM"))}{(editor.WrapOn ? "  " + Ui.Tc("status", "WRAP") : "")}{(editor.AutoWrap ? "  " + Ui.Tc("status", "AUTOWRAP") : "")}{Words()}" +
-        $"{(editor.IsMarkdown ? "  " + editor.ViewName : "")}{(editor.ReadOnlyFile ? "  " + Ui.Tc("status", "RO") : "")}" +
-        $"{(editor.ShowTiming ? $"  [key>frame {editor.LastKeyToDrawMs:F1} ms (handler {editor.LastHandlerMs:F1}), draw {editor.LastDrawMs:F1} ms, last key {editor.LastKey}]" : "")}" +
-        $"{(editor.SpellOn ? "  " + Ui.Tc("status", "SPELL") + " " + (spell.Name == "Windows" ? "" : spell.Name + " ") + string.Join("/", spell.Languages.Select(Spell.ShortTag)) : "")}" +
-        $"{(editor.GrammarOn && grammar != null ? "  " + Ui.Tc("status", "GRAMMAR") + " " + GrammarState(grammar) : "")}{LspState()}{LatexState()}   ";
+    string StatusText() => string.Concat(StatusParts().Select(p => p.Text));
+
+    // The status line in parts; a part with items answers a click with a small menu of them at the click (#279, the
+    // idea from Microsoft Edit): the same items as in the menus, so a click never changes anything by itself
+    List<(string Text, MenuItem[]? Items)> StatusParts()
+    {
+        var parts = new List<(string Text, MenuItem[]? Items)>
+        {
+            ($" {NameOf(editor.Path)}{(editor.Modified ? " *" : "")}   ", null),
+            ($"{Ui.Tc("status", "Ln")} {editor.Row + 1}/{editor.Lines.Count}  {Ui.Tc("status", "Col")} {editor.Col + 1}",
+                [new MenuItem(T("_Go to line..."), "Ctrl+G", GoTo)]),
+            ($"{(signature != null ? "  " + signature : "")}{(note != "" ? "  [" + note + "]" : "")}   {editor.LangName}  ", null),
+            (editor.EncodingName, [new MenuItem(T("Reopen with _encoding..."), "", ReopenWithEncoding) { Value = () => editor.EncodingName },
+                new MenuItem(T("Con_vert encoding..."), "", ConvertEncoding)]),
+            (" ", null),
+            (editor.CrLf ? "CRLF" : "LF", [new MenuItem(T("Line en_dings"), "", ToggleLineEndings) { Value = () => editor.CrLf ? "CRLF" : "LF" }]),
+            ($"   {(editor.ColumnMode ? Ui.Tc("status", "COLUMN") : Ui.Tc("status", "STREAM"))}{(editor.WrapOn ? "  " + Ui.Tc("status", "WRAP") : "")}{(editor.AutoWrap ? "  " + Ui.Tc("status", "AUTOWRAP") : "")}{Words()}", null),
+        };
+        if (editor.IsMarkdown)
+            parts.Add(("  ", null));
+        if (editor.IsMarkdown)
+            parts.Add((editor.ViewName, [
+                new MenuItem(T("Markdown: _source"), "", () => editor.SetView(MdView.Source)) { On = () => editor.View == MdView.Source, Choice = true },
+                new MenuItem(T("Markdown: _live preview"), "", () => editor.SetView(MdView.Live)) { On = () => editor.View == MdView.Live, Choice = true },
+                new MenuItem(T("Markdown: _reading"), "Ctrl+E", () => editor.ToggleReading()) { On = () => editor.View == MdView.Reading, Choice = true }]));
+        parts.Add(($"{(editor.ReadOnlyFile ? "  " + Ui.Tc("status", "RO") : "")}" +
+            $"{(editor.ShowTiming ? $"  [key>frame {editor.LastKeyToDrawMs:F1} ms (handler {editor.LastHandlerMs:F1}), draw {editor.LastDrawMs:F1} ms, last key {editor.LastKey}]" : "")}", null));
+        if (editor.SpellOn)
+        {
+            parts.Add(("  ", null));
+            parts.Add(($"{Ui.Tc("status", "SPELL")} {(spell.Name == "Windows" ? "" : spell.Name + " ")}{string.Join("/", spell.Languages.Select(Spell.ShortTag))}", [
+                new MenuItem(T("Spell _check"), "F8", ToggleSpell) { On = () => editor.SpellOn },
+                new MenuItem(T("Spelling l_anguages..."), "", SpellingLanguages) { Value = SpellingLanguagesNow },
+                new MenuItem(T("Spelling _provider..."), "", SpellingProvider) { Value = SpellingProviderNow }]));
+        }
+        if (editor.GrammarOn && grammar != null)
+        {
+            parts.Add(("  ", null));
+            parts.Add(($"{Ui.Tc("status", "GRAMMAR")} {GrammarState(grammar)}", [
+                new MenuItem(T("Gra_mmar: what it checks..."), "", GrammarSettings) { On = () => settings.Grammar.Count > 0, Value = GrammarNow },
+                new MenuItem(T("Grammar: mod_el..."), "", GrammarModel) { Value = GrammarModelNow },
+                new MenuItem(T("Grammar: _install or connect..."), "", SetUpGrammar)]));
+        }
+        parts.Add(($"{LspState()}{LatexState()}   ", null));
+        return parts;
+    }
+
+    /// <summary>A click on the status line at column x: the part there opens its menu above it; false when the part
+    /// has none.</summary>
+    bool StatusClicked(int x, int y)
+    {
+        int at = 0;
+        foreach (var (text, items) in StatusParts())
+        {
+            if (x >= at && x < at + text.Length)
+            {
+                if (items == null) return false;
+                app.Post(() => app.RunModal(new PopupMenu(items, at, y)).Chosen?.Run());
+                return true;
+            }
+            at += text.Length;
+        }
+        return false;
+    }
 
     // "LT+LLM", "LT+LLM starting", "LT failed", "LT+LLM, EDGE failed": each checker that did not start is named
     internal static string GrammarState(GrammarCheckers g)

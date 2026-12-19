@@ -663,6 +663,7 @@ sealed partial class EditorView
 
     bool _dragging;
     long _lastClickTicks;
+    int _clicks;          // 1, 2 or 3: clicks on one cell in quick succession
 
     /// <summary>A right click in the text, at that screen cell: the caret is already where the menu acts (the App shows
     /// the menu).</summary>
@@ -684,16 +685,32 @@ sealed partial class EditorView
                 return true;
             case MouseKind.Down when m.Button == 0 && inside:
                 {
+                    // clicks on one cell in quick succession count: two select the word, three the line (#247)
                     long now = Environment.TickCount64;
-                    bool doubleClick = (x, y) == _lastClickAt && now - _lastClickTicks < 400;
-                    _lastClickTicks = now; _lastClickAt = doubleClick ? (-1, -1) : (x, y);
+                    _clicks = (x, y) == _lastClickAt && now - _lastClickTicks < 400 ? _clicks % 3 + 1 : 1;
+                    _lastClickTicks = now; _lastClickAt = (x, y);
                     var (r, c) = HitTest(x, y);
-                    if (doubleClick)
+                    if (m.Mods.HasFlag(Mods.Shift) && _clicks == 1)
+                    {
+                        // Shift+click extends the selection from where it started (or from the caret), as in other
+                        // editors; most terminals keep Shift+mouse for their own selection, so it comes only from those
+                        // that pass it on (docs/tech/editing.md)
+                        _anchor ??= (Row, Col);
+                        (Row, Col) = (r, c); ColumnMode = false; _dragging = true; _goalX = -1; Touch(); return true;
+                    }
+                    if (_clicks == 2)
                     {
                         var l = Lines[r]; int a = c, b = c;
                         while (a > 0 && IsWordChar(l[a - 1])) a--;
                         while (b < l.Length && IsWordChar(l[b])) b++;
                         Row = r; _anchor = (r, a); Col = b; ColumnMode = false; _dragging = false; Touch(); return true;
+                    }
+                    if (_clicks == 3)
+                    {
+                        // the whole line with its line break, as a triple click does elsewhere (the last line: to its end)
+                        _anchor = (r, 0);
+                        (Row, Col) = r + 1 < Lines.Count ? (r + 1, 0) : (r, Lines[r].Length);
+                        ColumnMode = false; _dragging = false; Touch(); return true;
                     }
                     (Row, Col) = (r, c); _anchor = null; _dragging = true; _lastKind = null; _goalX = -1; Touch(); return true;
                 }
@@ -709,6 +726,10 @@ sealed partial class EditorView
                 }
             case MouseKind.Drag when _dragging:
                 _anchor ??= (Row, Col);
+                // dragged above or below the text: the text scrolls a row a move, so a piece longer than the window can
+                // be selected with the mouse (#247); terminals send no events while the mouse stands still
+                if (y < 0 && _top > 0) _top--;
+                else if (y >= Area.H && _top < Math.Max(0, TotalRows - 1)) _top++;
                 (Row, Col) = HitTest(Math.Clamp(x, 0, TextArea.W - 1), Math.Clamp(y, 0, Area.H - 1)); Touch(); return true;
             case MouseKind.Up when _dragging:
                 _dragging = false; return true;

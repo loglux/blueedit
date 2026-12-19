@@ -69,6 +69,18 @@ def test_two_documents_switching_keeps_edits_and_undo_per_document(editor, make_
     t.send(CTRL_PGDN); assert t.body()[0].startswith("YBBB")
 
 
+def test_ctrl_p_lists_the_open_documents_narrowed_by_typing(editor, make_file):
+    # #279: every open document in a list that narrows as one types; Enter goes there
+    t = editor(make_file("alpha.txt", "a\n"), make_file("beta.md", "b\n"), make_file("gamma.txt", "c\n"))
+    t.send(ctrl("p"), 0.8)
+    assert t.has_dialog("Open documents: 3")
+    t.send("bet", 0.6)
+    listed = [r for r in t.rows() if "┃" in r]                    # the window's rows, not the tab strip
+    assert any("beta.md" in r for r in listed) and not any("gamma.txt" in r or "alpha.txt" in r for r in listed)
+    t.send("\r", 0.8)
+    assert re.search(r"\d:beta\.md", t.tabs()) and "beta.md" in t.rows()[-2]
+
+
 def test_close_document_asks_when_modified(editor, make_file):
     t = editor(make_file("a.txt", "x\n"), make_file("b.txt", "y\n"))
     t.send(F6); t.send("Q")                    # first document, modified

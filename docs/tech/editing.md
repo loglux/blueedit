@@ -584,8 +584,45 @@ Home/End, Enter, an item's letter in either layout, Esc) and mouse (a press on a
 closes); the release of the button that opened it does nothing. Items with the same letter are refused, as in the
 menu bar; `UiTests` checks the menu's letters in each language. The item picked is run after the menu has closed.
 
-Not done (#247): Shift+click extending the selection, triple click, scrolling while dragging at the edge, the middle
-button.
+## Selecting with the mouse (`EditorView.HandleMouse`, #247)
+
+- **Clicks on one cell within 400 ms count**: two select the word, three the line with its line break (the last line:
+  to its end), a fourth starts again at one, as in Word and VS Code.
+- **Dragging above or below the text scrolls** a row with each move, so a piece longer than the window can be
+  selected. Terminals report the mouse only when it moves (`?1002`), so holding it still beyond the edge does not go
+  on scrolling: a timer for that was not added (it would wake the loop while nothing happens).
+- **Shift+click extends the selection** from where it began, or from the caret. Windows Terminal, xterm and most
+  others keep Shift+mouse for their own selection while an application has the mouse, so it reaches the editor only
+  from a terminal that passes it on; tested with the sequence such a terminal sends (button 4, SGR).
+- **The middle button is not taken**: on Linux it pastes the primary selection, which belongs to the terminal and the
+  window system and which a program in the terminal cannot read (OSC 52 reading is off in most terminals), so it is
+  left to the terminal (19 December 2026).
+
+## Typing in the Open window (`FileDialog`, #279)
+
+Microsoft Edit's picker has a field for a name or a path; ours took no typing in Open (Save as had its name field).
+Now typing in Open shows a File name field: the list goes to the first entry that begins with what is typed, Enter
+opens a file named so, goes to a folder named so, or else opens the entry the list went to ("rea" opens readme.md);
+a path works too (`sub\inner.txt`, `D:\notes`). Nothing matching: "No such file", the window stays. Esc takes what
+was typed back, a second closes. The list does not narrow: in a folder the files around the one sought are its
+context, as in Far.
+
+## The open documents (Ctrl+P, `FilterListDialog`, #279)
+
+Window > Open documents (Ctrl+P, free until then, the key VS Code and Microsoft Edit give it) lists every open
+document with its folder; typing narrows the list to the items holding every typed word, case aside, in any order
+("md work"); Backspace takes a letter back, Esc clears what is typed and then closes; Enter goes there. The Window
+menu itself still lists the first nine (Alt+1..9). `FilterListDialog` is the terminal layer's list with a filter, for
+other long lists later.
+
+## The status line answers clicks (`App.StatusParts`, #279)
+
+From Microsoft Edit, where a click on `[CRLF]` switches to LF at once and only the `*` shows it. Here a click on a part
+opens a small menu there with the same items as the menus: the position (Go to line), the encoding (Reopen with
+encoding, Convert encoding), the line endings (Line endings), the Markdown view (its three views), SPELL (Spell check,
+Spelling languages, Spelling provider), GRAMMAR (the three Grammar items). Nothing changes by a click alone: the item
+is chosen, with its √, • or value shown as in the menus. The status line is built in parts (`StatusParts`), so the
+text drawn and the part under a click come from one list; the file's name, the modes and the notes open nothing.
 
 ## Scrolling in the reading view (`EditorView.ScrollReading`)
 

@@ -158,6 +158,7 @@ sealed partial class App : IDisposable
                             ("^R", "Replace"), ("^G", "Goto"), ("F7", "Fix"), ("F9", "Menu"), ("F8", "Spell on/off"), ("Alt+Z", "Wrap"),
                             ("^E", "Read"), ("^O", "Outline"), ("F10", "Quit") },
             SwitchTo = Switch,
+            StatusClick = StatusClicked,
         };
         // the window's title names the file, as Notepad does; the console's own title is put back on exit (ConsoleHost)
         app.Title = () => $"{NameOf(editor.Path)}{(editor.Modified ? " *" : "")} - BlueEdit";

@@ -1,8 +1,10 @@
+import re
 import subprocess
 import time
 
 import pytest
 
+import harness
 from harness import (CTRL_LEFT, CTRL_RIGHT, DOWN, END, ESC, F4, F5, HOME, SHIFT_CTRL_RIGHT, UP, WINDOWS, click, ctrl, right_click, wheel_down)
 
 
@@ -53,6 +55,51 @@ def test_mouse_click_positions_the_caret(editor, make_file):
     t = editor(make_file("a.txt", "first line\nsecond line\n"))
     t.send(click(8, 4))               # screen column 8, row 4 -> second text line, column index 7
     assert t.pos() == (2, 8)
+
+
+def test_three_clicks_select_the_line_and_shift_click_extends(editor, make_file):
+    # #247: a triple click takes the whole line with its break; Shift+click extends from where the selection began
+    t = editor(make_file("a.txt", "first line\nsecond line\nthird line\n"))
+    t.send(click(5, 4)); t.send(click(5, 4)); t.send(click(5, 4), 0.5)   # three on "second"
+    t.send("X", 0.5)
+    assert t.body(3)[:2] == ["first line", "Xthird line"]
+    t.send(ctrl("z"), 0.5)
+    t.send(click(3, 3), 0.5)                                        # "first line", column 2: the caret there
+    t.send(harness.shift_click(4, 4), 0.5)                          # to "second line", after "sec": selected between
+    t.send("Y", 0.5)
+    assert t.body(2)[0] == "fiYond line"                              # "fi|rst line\nsec|ond line" replaced
+
+
+def test_dragging_below_the_window_scrolls_while_selecting(editor, make_file):
+    # #247: a piece longer than the window can be selected with the mouse; each move beyond the edge scrolls a row
+    t = editor(make_file("long.txt", "".join(f"line {i}\n" for i in range(1, 101))))
+    rows = t.rows()
+    bottom = len(rows) - 2                                          # the status line's row, below the text
+    t.send(harness.press(1, 3), 0.3)                                # the start of line 1
+    for _ in range(40):
+        t.send(harness.drag_to(1, bottom + 1), 0.05)
+    t.send(harness.release(1, bottom + 1), 0.5)
+    assert t.body(1)[0] != "line 1"                                 # scrolled
+    t.send("Z", 0.5)                      # the selection, from line 1 to a line far below, replaced: the caret on line 1
+    m = re.match(r"Zline (\d+)$", t.body(1)[0])
+    assert m and int(m.group(1)) > len(rows), t.body(3)
+
+
+def test_a_click_on_the_status_line_opens_that_parts_menu(editor, make_file):
+    # #279: the line endings, the position, the encoding answer a click with their menu items, never a change by itself
+    t = editor(make_file("crlf.txt", "one\r\ntwo\r\n"))
+    status_y = len(t.rows()) - 2                                    # 0-based row of the status line
+    status = t.rows()[status_y]
+    t.send(click(status.index("CRLF") + 2, status_y + 1), 0.8)      # 1-based column and row
+    assert "Line endings" in t.text() and "CRLF" in t.rows()[status_y]   # a menu opened; nothing changed yet
+    t.send("\r", 0.8)                                               # its one item: CRLF becomes LF
+    assert " LF" in t.rows()[status_y] and "CRLF" not in t.rows()[status_y]
+    status = t.rows()[status_y]
+    t.send(click(status.index("Ln ") + 2, status_y + 1), 0.8)
+    assert "Go to line" in t.text()
+    t.send(ESC, 0.5)
+    t.send(click(2, status_y + 1), 0.8)                             # the file's name: no menu
+    assert "Go to line" not in t.text() and "Line endings" not in t.text()
 
 
 def test_right_click_opens_the_edit_menu_at_the_click(editor, make_file):

@@ -9,7 +9,8 @@ virtual machine, scans the installer) and a moderator merges. Started on 9 Novem
 [microsoft/winget-pkgs#475293](https://github.com/microsoft/winget-pkgs/pull/475293) from the fork
 `loglux/winget-pkgs`, Microsoft's Contributor License Agreement accepted there (as an individual) the same day. Still
 waiting for a moderator on 17 December 2026, the same pull request was moved to 0.4.11 (the 0.4.9 folder replaced by
-0.4.11, the title changed), so that a first install gets the installer that no longer downloads models again.
+0.4.11, the title changed), so that a first install gets the installer that no longer downloads models again; on
+18 December to 0.4.12 the same way.
 Manifest schema 1.28, the one winget-pkgs' pull request template asks for.
 
 ## The manifests
