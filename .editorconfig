@@ -1,9 +1,12 @@
 root = true
 
+# LF everywhere, as .gitattributes keeps them (docs/tech/line-endings.md)
+[*]
+end_of_line = lf
+
 [*.cs]
 indent_style = space
 indent_size = 4
-end_of_line = crlf
 insert_final_newline = true
 
 # One-off arrays in startup code (menu hint list); not on a hot path.

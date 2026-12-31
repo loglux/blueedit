@@ -675,6 +675,7 @@ sealed partial class EditorView
     {
         int x = m.X - TextArea.X, y = m.Y - Area.Y;     // a click on a line number: the start of the line
         bool inside = Area.Contains(m.X, m.Y);
+        if (ScrollBarMouse(m)) return true;
         switch (m.Kind)
         {
             case MouseKind.WheelUp or MouseKind.WheelDown when inside && ReadingView:
@@ -753,6 +754,7 @@ sealed partial class EditorView
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         DrawLines(s);
+        DrawScrollBar(s);
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
         LastDrawMs = (t1 - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         Stamp('D');

@@ -1,6 +1,20 @@
-# Shell scripts keep LF line endings on every checkout: with core.autocrlf, Windows would give them CRLF, and bash
-# fails on the carriage return at each line end
-*.sh text eol=lf
+# Line endings: LF in every text file, in the repository and in every checkout on every machine, whatever core.autocrlf
+# says (docs/tech/line-endings.md). Windows' tools here (.NET, PowerShell 5.1 and 7, Python, Inno Setup, Windows
+# Terminal) read LF; bash and the Linux builds need it. Until 19 December 2026 a checkout here had CRLF by autocrlf,
+# and scripts, export.py and every commit tripped over it. RepoTextTests fails on a carriage return in a text file.
+* text=auto eol=lf
 
-# Models are binary
+# The few that need CRLF on Windows (none in the repository yet)
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary: pictures, models, archives
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
 *.ftz binary
+*.gguf binary
+*.zip binary
+*.gz binary

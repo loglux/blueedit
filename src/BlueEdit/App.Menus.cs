@@ -121,6 +121,7 @@ sealed partial class App
             {
                 new MenuItem(T("Soft _wrap"), "Alt+Z", ToggleSoftWrap) { On = () => editor.WrapOn },
                 new MenuItem(T("Line _numbers"), "Alt+G", ToggleLineNumbers) { On = () => editor.LineNumbersOn },
+                new MenuItem(T("Scroll _bar"), "", ToggleScrollBar) { On = () => editor.ScrollBarOn },
                 new MenuItem(T("_Outline"), "Ctrl+O", ShowOutline),
                 new MenuItem(T("_Formula pictures"), "", ToggleFormulaImages) { On = () => settings.FormulaImages, Value = FormulaPicturesMissing },
                 new MenuItem(T("Ima_ges"), "", ToggleImages) { On = () => settings.Images, Value = ImagesMissing },

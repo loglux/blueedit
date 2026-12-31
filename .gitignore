@@ -10,3 +10,4 @@ publish-linux/
 publish-installer/
 publish-packages/
 publish-winget/
+publish-notes/

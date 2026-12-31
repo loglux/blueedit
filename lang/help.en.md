@@ -112,6 +112,7 @@ Alt+G              | Line numbers on/off for every file, remembered (setting lin
 
 Live preview hides markup except on the caret line; $math$ is shown as Unicode, over rows when it needs them (a fraction, x^{5/2}). $$display$$ and \[ \] formulas are laid out: fractions, roots, limits, grids; in Live preview the formula the caret is in is shown as written.
 
+View > Scroll bar: a column at the right showing where you are in the file; a click above or below the thumb turns a page, the thumb can be dragged; the caret stays where it was. Off by default, remembered (setting scrollBar).
 View > Images: a Markdown line that is only an image (![alt](path), ![[name.png]]) shows the picture, PNG or JPEG, with the same module and terminal as formula pictures.
 View > Formula pictures: display formulas typeset, in terminals that show Sixel (Windows Terminal 1.22+), with the mathimages module (docs/formula-pictures.md). Boxes instead of symbols: the terminal's font lacks them; Tools > Settings > Formula symbols: basic avoids the rarest (docs/terminal-fonts.md).
 

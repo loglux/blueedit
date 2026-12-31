@@ -139,7 +139,80 @@ $tasks = [ordered]@{
         $inProject = ([xml](Get-Content BlueEdit.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
         if ($inProject -ne $v) { Fail "BlueEdit.csproj has $inProject, not $v" }
         Run { git tag "v$v" }; Run { git push origin "v$v" }
-        "tag v$v pushed: the release workflow makes a draft with the zip (gh release view v$v); write the notes, then publish it"
+        "tag v$v pushed here; the public release: tasks public $v (the copy, its tag and draft), then tasks public-notes $v"
+        PlanReminder })
+    # The public release (tools/public/README.md), one procedure instead of commands typed each time: on 19 December 2026
+    # typed ones went on past a failed export and waited for a build that never started
+    'public'         = @('the public release of a version tagged here: copy, push, tag, the draft built, notes to fill:  public 0.4.14', {
+        $v = $Rest | Select-Object -First 1
+        if (-not $v) { Fail 'public <x.y.z>' }
+        if ((git branch --show-current) -ne 'main' -or (git status --porcelain)) { Fail 'on a clean main only' }
+        Run { git pull --ff-only }
+        $inProject = ([xml](Get-Content BlueEdit.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+        if ($inProject -ne $v) { Fail "BlueEdit.csproj has $inProject, not $v" }
+        if (-not (git tag -l "v$v")) { Fail "no tag v$v here: tasks release $v first" }
+        gh api "repos/loglux/blueedit/git/refs/tags/v$v" 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { Fail "loglux/blueedit has v$v already" }
+        # a fresh clone, its files as the repository has them (with CRLF ones export.py reads it as changed)
+        $clone = Join-Path ([IO.Path]::GetTempPath()) "blueedit-public-$v"
+        if (Test-Path $clone) { Remove-Item $clone -Recurse -Force }
+        Run { git clone -q -c core.autocrlf=false https://github.com/loglux/blueedit $clone }
+        Run { python tools/public/export.py $clone --onto -m "BlueEdit $v" }
+        Run { git -C $clone push -q origin HEAD }
+        Run { git -C $clone tag "v$v" }
+        Run { git -C $clone push -q origin "v$v" }
+        # the public release workflow of this tag: found by its tag, then followed to its end
+        $run = $null
+        for ($i = 0; $i -lt 60 -and -not $run; $i++) {
+            Start-Sleep 5
+            $run = gh run list --repo loglux/blueedit --limit 10 --json databaseId,headBranch --jq ".[] | select(.headBranch == `"v$v`") | .databaseId" | Select-Object -First 1
+        }
+        if (-not $run) { Fail "no release run for v$v on loglux/blueedit after 5 minutes: gh run list --repo loglux/blueedit" }
+        "release run $run of v${v}: waiting for it"
+        Run { gh run watch $run --repo loglux/blueedit --exit-status --interval 20 | Out-Null }
+        # the notes: the downloads and the SHA-256 of each file filled in; what is new is left to write
+        $assets = @{}
+        foreach ($a in (gh api "repos/loglux/blueedit/releases" | ConvertFrom-Json | Where-Object tag_name -eq "v$v").assets) { $assets[$a.name] = $a.digest -replace '^sha256:', '' }
+        $files = [ordered]@{
+            'the Windows installer' = "blueedit-$v-win-x64-setup.exe"; 'the Windows zip' = "blueedit-$v-win-x64.zip"
+            'the Linux tar.gz' = "blueedit-$v-linux-x64.tar.gz"; 'the formula pictures module, Windows' = "blueedit-mathimages-$v-win-x64.zip"
+            'the formula pictures module, Linux' = "blueedit-mathimages-$v-linux-x64.tar.gz"; 'the .deb' = "blueedit_${v}_amd64.deb"; 'the .rpm' = "blueedit-$v-1.x86_64.rpm"
+        }
+        $missing = $files.Values | Where-Object { -not $assets.ContainsKey($_) }
+        if ($missing) { Fail "the draft lacks: $($missing -join ', ')" }
+        $arrow = [char]0x2192
+        $notes = @(
+            "**BlueEdit $v**: TODO one line on what this release brings.", '',
+            '**Download**',
+            "- Windows: ``blueedit-$v-win-x64-setup.exe`` (installer, no administrator rights) or ``blueedit-$v-win-x64.zip`` (one ``be.exe``, nothing installed).",
+            "- Debian, Ubuntu: ``blueedit_${v}_amd64.deb``: ``sudo apt install ./blueedit_${v}_amd64.deb``",
+            "- Fedora, RHEL: ``blueedit-$v-1.x86_64.rpm``: ``sudo dnf install ./blueedit-$v-1.x86_64.rpm``",
+            "- Any Linux x64: ``blueedit-$v-linux-x64.tar.gz``.",
+            "- Formula pictures module (typeset formulas and images, in Windows Terminal): the installer and the packages put it in; for the zip and the tar.gz, ``blueedit-mathimages-$v-*``.", '',
+            '**New in this release**', '- TODO', '',
+            '**Fixed**', '- TODO (or remove this part)', '',
+            "The files are not signed: Windows may warn on first start (`"More info $arrow Run anyway`").", ''
+        ) + ($files.Keys | ForEach-Object { "SHA-256 of ${_}: ``$($assets[$files[$_]])``" })
+        New-Item -ItemType Directory -Force publish-notes | Out-Null
+        $file = Join-Path publish-notes "v$v.md"
+        Set-Content $file ($notes -join "`n") -Encoding utf8
+        "draft v$v built. Write what is new in $file (its TODO lines), then: tasks public-notes $v"
+        PlanReminder })
+    'public-notes'   = @('publish the public draft with its notes from publish-notes\, as Latest; the site checked:  public-notes 0.4.14', {
+        $v = $Rest | Select-Object -First 1
+        if (-not $v) { Fail 'public-notes <x.y.z>' }
+        $file = Join-Path publish-notes "v$v.md"
+        if (-not (Test-Path $file)) { Fail "no ${file}: tasks public $v makes it" }
+        if (Select-String -Path $file -Pattern 'TODO' -SimpleMatch -Quiet) { Fail "$file still has TODO lines" }
+        Run { gh release edit "v$v" --repo loglux/blueedit --title "BlueEdit $v" --notes-file $file --draft=false --latest | Out-Null }
+        # the site rebuilds its download links on the release's webhook
+        $shown = $false
+        for ($i = 0; $i -lt 12 -and -not $shown; $i++) {
+            Start-Sleep 5
+            try { $shown = (Invoke-WebRequest https://blueedit.uk/ -UseBasicParsing -TimeoutSec 20).Content -match [regex]::Escape($v) } catch { }
+        }
+        if (-not $shown) { Write-Host "blueedit.uk does not show $v after a minute: look at the site's webhook (LOG.md)" -ForegroundColor Yellow }
+        "published: https://github.com/loglux/blueedit/releases/tag/v$v; next: tasks winget $v and the winget pull request (docs/tech/winget.md)"
         PlanReminder })
 }
 

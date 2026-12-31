@@ -20,6 +20,7 @@ sealed partial class App
         editor.WrapProse = s.WrapProse;
         editor.WrapCode = s.WrapCode;
         editor.LineNumbersOn = s.LineNumbers;
+        editor.ScrollBarOn = s.ScrollBar;
         editor.ShowTiming = s.ShowTiming || Environment.GetEnvironmentVariable("BLUEEDIT_TIMING") == "1";
         editor.DefaultMdView = s.MarkdownView switch { "source" => MdView.Source, "reading" => MdView.Reading, _ => MdView.Live };
         var langs = SpellLanguagesFor(s);
@@ -226,6 +227,14 @@ sealed partial class App
         Note(editor.LineNumbersOn ? T("Line numbers on (Alt+G turns them off)") : T("Line numbers off"));
     }
 
+    // View > Scroll bar: for every file, and remembered in the settings
+    void ToggleScrollBar()
+    {
+        Settings.SetValue(Settings.FilePath, "scrollBar", settings.ScrollBar ? "false" : "true");
+        ReloadSettings();
+        Note(editor.ScrollBarOn ? T("Scroll bar on") : T("Scroll bar off"));
+    }
+
     // Alt+Z: kept in the settings for this kind of file (text or code), as Alt+G keeps line numbers, so that the View
     // menu's √ and Tools > Settings never disagree
     void ToggleSoftWrap()
@@ -328,6 +337,7 @@ sealed partial class App
                 "With formula errors on: cos without \\, * for \\times, <= for \\le, 5 cm in italics as warnings; F7 fixes."),
             ("Spell checking", "spellCheck", ["on", "off"], ["true", "false"], On(s.SpellCheck), "Misspelt words underlined; F7 suggests (F8 switches)."),
             ("Line numbers", "lineNumbers", ["on", "off"], ["true", "false"], On(s.LineNumbers), "Line numbers at the left (Alt+G)."),
+            ("Scroll bar", "scrollBar", ["on", "off"], ["true", "false"], On(s.ScrollBar), "A scroll bar at the right: a click turns a page, the thumb is dragged."),
             ("Soft wrap in text", "wrapProse", ["on", "off"], ["true", "false"], On(s.WrapProse), "Long lines of text and Markdown wrap at the window's edge (Alt+Z)."),
             ("Soft wrap in code", "wrapCode", ["on", "off"], ["true", "false"], On(s.WrapCode), "The same for code files."),
             ("Wrap while typing", "autoWrap", ["on", "off"], ["true", "false"], On(s.AutoWrap), "Real line breaks at the right margin as you type, in text and Markdown."),

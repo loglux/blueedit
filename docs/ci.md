@@ -102,6 +102,15 @@ by turning the vGPU off ([#71](https://github.com/microsoft/Windows-Sandbox/issu
 hand: the group policy *Allow vGPU sharing for Windows Sandbox* = Disabled, or
 `reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\Sandbox" /v AllowVGPU /t REG_DWORD /d 0 /f` (not tried).
 
+**Smart App Control is off in the sandbox** (`tools/sandbox/prepare.ps1`, run by `start.ps1` before every check). A
+fresh Windows 11 starts it in evaluation mode (`VerifiedAndReputablePolicyState = 2`), and there it blocked our
+unsigned installer on some runs and not on others: "An Application Control policy has blocked this file" on 16 and
+19 December 2026, and the released 0.4.10 alike, while on 11 and 18 December it ran; the host has it off. The script
+sets the state to 0 and refreshes the policies (`CiTool --refresh`); the state before and after is printed after the
+run (`prepare.txt`); on its first run it found it on (1, not 2), turned it off, and every step of the installer check
+passed. Only the throwaway Windows changes: it is gone after the check. A user's new Windows 11 can have
+it on, and then an unsigned installer may be stopped there too (signing: the plan page).
+
 ## A bare Linux: the new user's way in clean containers
 
 `.\tasks.ps1 newcomer-linux` (`tools/linux-newcomer/run.ps1`) does on Linux what `newcomer` does on Windows. The

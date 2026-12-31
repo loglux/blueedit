@@ -223,6 +223,7 @@ The file lives in `%APPDATA%\blueedit\` (on Linux `~/.config/blueedit/`) and exp
 | `keyEvents` | `true` | Shortcuts with punctuation and digits (Ctrl+/, Ctrl+1) work in any keyboard layout: on Windows keys are read as key events, on Linux and macOS through the kitty keyboard protocol where the terminal has it (Windows Terminal 1.25 over SSH does); **Tools → Settings… → Keys in any layout**; `false` reads keys as text ([docs/tech/tui.md](docs/tech/tui.md)) |
 | `wrapProse`, `wrapCode` | `true`, `false` | soft wrap for Markdown/LaTeX/text and for code |
 | `lineNumbers` | `false` | line numbers at the left, for every file (Alt+G turns them on or off and saves this) |
+| `scrollBar` | `false` | a scroll bar at the right, for every file (View > Scroll bar turns it on or off and saves this) |
 | `markdownView` | `"live"` | how Markdown opens: `"source"`, `"live"` or `"reading"` |
 | `formulaSymbols` | `"full"` | `"basic"`: formulas as text without the characters most fonts lack (`ₙ`; `⩽` as `≤`), for a terminal that shows boxes for them (docs/terminal-fonts.md) |
 | `latexCheck` | `true` | formulas that would not typeset underlined as errors in Markdown and LaTeX files; Shift+F7 goes to them, F7 explains |

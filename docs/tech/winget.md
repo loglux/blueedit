@@ -43,6 +43,12 @@ The pipeline looks for other companies' brands in the description, as letters in
 Brand") until a moderator called it a false positive and waived it, twelve days later (21 November 2026). The
 description now says "rendered as pictures"; a new word in it is worth reading for such a brand before a release.
 
+A program that can send the user's data somewhere needs a privacy policy (policy 1.5.1). On 31 December 2026 the
+moderator asked for one on #475293: BlueEdit can send paragraphs to a cloud model the user chooses and keeps its key.
+The policy is <https://blueedit.uk/privacy> (the site's `pages/privacy.html`, written from the code: what is sent,
+where and when, the key file, downloads, the site), and `make.py` writes it as `PrivacyUrl`. When the program starts
+sending anything new, that page changes with it.
+
 ## What was checked, what was not
 
 - `winget validate` (winget 1.29) passes the manifests.

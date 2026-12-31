@@ -85,6 +85,20 @@ def test_dragging_below_the_window_scrolls_while_selecting(editor, make_file):
     assert m and int(m.group(1)) > len(rows), t.body(3)
 
 
+def test_the_scroll_bar_from_the_view_menu_turns_a_page_on_a_click(editor, make_file):
+    # #279: off by default; View > Scroll bar shows it in the last column; a click below the thumb turns a page
+    t = editor(make_file("long.txt", "".join(f"line {i}\n" for i in range(1, 101))))
+    assert not any(r.endswith("█") for r in t.rows())
+    t.send(harness.alt("v"), 0.5); t.send("b", 0.8)
+    rows = t.rows()
+    bar = [y for y, r in enumerate(rows) if r.endswith("█") or r.endswith("░")]
+    assert bar and rows[bar[0]].endswith("█"), rows               # the thumb at the top
+    assert t.body(1)[0][:-1].rstrip() == "line 1"                  # the text, then the bar in the last column
+    t.send(click(len(rows[bar[-1]]), bar[-1] + 1), 0.8)             # the bottom of the bar (1-based column and row)
+    assert t.body(1)[0][:-1].rstrip() != "line 1"                  # a page further
+    assert "Ln 1/" in t.rows()[len(rows) - 2]                       # the caret stayed
+
+
 def test_a_click_on_the_status_line_opens_that_parts_menu(editor, make_file):
     # #279: the line endings, the position, the encoding answer a click with their menu items, never a change by itself
     t = editor(make_file("crlf.txt", "one\r\ntwo\r\n"))

@@ -26,8 +26,8 @@ partial class EditorView
         }
     }
 
-    /// <summary>The part of <see cref="Area"/> the text is drawn in: right of the line numbers.</summary>
-    Rect TextArea { get { int g = GutterWidth; return new(Area.X + g, Area.Y, Area.W - g, Area.H); } }
+    /// <summary>The part of <see cref="Area"/> the text is drawn in: right of the line numbers, left of the scroll bar.</summary>
+    Rect TextArea { get { int g = GutterWidth; return new(Area.X + g, Area.Y, Area.W - g - ScrollBarWidth, Area.H); } }
 
     // The number of a line on its first visual row, blanks on the rest; the caret's line in the text colour.
     void DrawGutter(Screen s, int y, int li, bool first)

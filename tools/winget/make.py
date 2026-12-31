@@ -81,6 +81,7 @@ PackageLocale: en-US
 Publisher: Vladislav Sorokin
 PublisherUrl: https://github.com/loglux
 PublisherSupportUrl: https://github.com/{REPO}/issues
+PrivacyUrl: https://blueedit.uk/privacy
 Author: Vladislav Sorokin
 PackageName: BlueEdit
 PackageUrl: https://blueedit.uk

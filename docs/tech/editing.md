@@ -584,6 +584,22 @@ Home/End, Enter, an item's letter in either layout, Esc) and mouse (a press on a
 closes); the release of the button that opened it does nothing. Items with the same letter are refused, as in the
 menu bar; `UiTests` checks the menu's letters in each language. The item picked is run after the menu has closed.
 
+## The scroll bar (`EditorView.ScrollBar.cs`, #279)
+
+A column at the right of the text, off by default (`scrollBar`, View > Scroll bar, Tools > Settings): the status
+line's `Ln 12/340` says where the caret is, the bar shows where the screen is and how much of the file it holds, as
+Microsoft Edit and most editors do. It is drawn with `░` for the track and `█` for the thumb, characters every
+console font has.
+
+- **Always the same column when on**, also in a file shorter than the window (the thumb then fills the bar): a bar
+  shown only when needed would change the width the text wraps to as the file grows past the window, and the
+  wrapping would change the number of rows that decided it.
+- **The thumb** is as tall as the share of the rows on screen (at least one row), placed by the top row.
+- **A click above or below the thumb turns a page** (the window's height less one row, as PgUp and PgDn); the thumb
+  dragged scrolls in proportion. Like the wheel, these move the view, not the caret: arrows bring the view back to
+  it. In reading mode, which has no caret, they go through the same scrolling as its keys.
+- In a window too narrow (fewer than 20 columns for the text), no bar, as for line numbers.
+
 ## Selecting with the mouse (`EditorView.HandleMouse`, #247)
 
 - **Clicks on one cell within 400 ms count**: two select the word, three the line with its line break (the last line:

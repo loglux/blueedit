@@ -83,7 +83,7 @@ $wsb = Join-Path $work 'test.wsb'
     <MappedFolder><HostFolder>$release</HostFolder><SandboxFolder>C:\release</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
     <MappedFolder><HostFolder>$out</HostFolder><SandboxFolder>C:\out</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
   </MappedFolders>
-  <LogonCommand><Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\tools\sandbox\$inside</Command></LogonCommand>
+  <LogonCommand><Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command &quot;&amp; C:\tools\sandbox\prepare.ps1; &amp; C:\tools\sandbox\$inside&quot;</Command></LogonCommand>
 </Configuration>
 "@ | Set-Content $wsb -Encoding utf8
 
@@ -93,6 +93,8 @@ $sw = [Diagnostics.Stopwatch]::StartNew()
 while (-not (Test-Path (Join-Path $out 'done.txt')) -and $sw.Elapsed.TotalMinutes -lt $TimeoutMinutes) { Start-Sleep 5 }
 $transcript = Join-Path $out 'transcript.txt'
 if (Test-Path $transcript) { Get-Content $transcript -Encoding utf8 }
+$prepared = Join-Path $out 'prepare.txt'                 # Smart App Control in the sandbox, before and after (prepare.ps1)
+if (Test-Path $prepared) { Get-Content $prepared -Encoding utf8 }
 if (-not (Test-Path (Join-Path $out 'done.txt'))) { Write-Host "not finished in $TimeoutMinutes min (see $out)" -ForegroundColor Red; exit 1 }
 if (Get-Command wsb -ErrorAction SilentlyContinue) { foreach ($id in @(wsb list)) { wsb stop --id $id } }
 # the sandbox's window stays behind its stopped sandbox, asking "The connection ... was lost. Reconnect?": closed too

@@ -99,6 +99,8 @@ sealed class Settings
     public bool WrapCode { get; set; }
     /// <summary>Line numbers at the left, for every file (Alt+G).</summary>
     public bool LineNumbers { get; set; }
+    /// <summary>The scroll bar at the right, for every file (View > Scroll bar).</summary>
+    public bool ScrollBar { get; set; }
     public string MarkdownView { get; set; } = "live";
     /// <summary>Display formulas as typeset pictures where the terminal shows Sixel graphics and the mathimages module
     /// is installed (docs/formula-pictures.md); off: rows of text.</summary>
@@ -214,6 +216,7 @@ sealed class Settings
                     case "wrapprose": if (Bool(v) is bool wp) s.WrapProse = wp; else Problem("wrapProse: expected true or false"); break;
                     case "wrapcode": if (Bool(v) is bool wc) s.WrapCode = wc; else Problem("wrapCode: expected true or false"); break;
                     case "linenumbers": if (Bool(v) is bool ln) s.LineNumbers = ln; else Problem("lineNumbers: expected true or false"); break;
+                    case "scrollbar": if (Bool(v) is bool sbar) s.ScrollBar = sbar; else Problem("scrollBar: expected true or false"); break;
                     case "latexcheck": if (Bool(v) is bool lc) s.LatexCheck = lc; else Problem("latexCheck: expected true or false"); break;
                     case "latexstyle": if (Bool(v) is bool ls) s.LatexStyle = ls; else Problem("latexStyle: expected true or false"); break;
                     case "formulaimages": if (Bool(v) is bool fi) s.FormulaImages = fi; else Problem("formulaImages: expected true or false"); break;
@@ -482,6 +485,8 @@ sealed class Settings
         sb.Append(CultureInfo.InvariantCulture, $"    \"wrapCode\": {Lower(s.WrapCode)},\n\n");
         sb.Append("    // line numbers at the left, for every file (Alt+G turns them on or off and saves it here)\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"lineNumbers\": {Lower(s.LineNumbers)},\n\n");
+        sb.Append("    // the scroll bar at the right, for every file (View > Scroll bar turns it on or off and saves it here)\n");
+        sb.Append(CultureInfo.InvariantCulture, $"    \"scrollBar\": {Lower(s.ScrollBar)},\n\n");
         sb.Append("    // how Markdown files open: \"source\", \"live\" (markup hidden except on the caret line) or \"reading\"\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"markdownView\": \"{s.MarkdownView}\",\n\n");
         sb.Append("    // display formulas as typeset pictures: needs the mathimages module and a terminal that shows Sixel\n");
