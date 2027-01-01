@@ -143,6 +143,34 @@ public class WidgetTests
         Assert.Equal(2, ticks);                                   // after 'a' and 'b'; none after the stopping 'q'
     }
 
+    sealed class SlowOn(TuiApp app, char slow, int ms) : IRootView
+    {
+        public void Draw(Screen screen) { }
+        public bool Handle(InputEvent ev)
+        {
+            if (ev is KeyInput { Character: 'q' }) app.RequestStop();
+            if (ev is KeyInput k && k.Character == slow) Thread.Sleep(ms);
+            return true;
+        }
+        public (int X, int Y)? Cursor => null;
+    }
+
+    [Fact]
+    public void Every_frame_after_input_is_timed_and_a_slow_handler_shows_as_the_input_part()
+    {
+        var term = new FakeTerminal().Type("abcq");
+        var app = new TuiApp(term) { CoalesceMs = 0 };
+        app.Root = new SlowOn(app, 'b', 30);
+        var timings = new List<TuiApp.FrameTiming>();
+        app.InputFramed = timings.Add;
+        app.Run();
+        Assert.Equal(3, timings.Count);                           // a, b, c; the stopping q gets no frame
+        Assert.True(timings[1].Input >= 25, $"input {timings[1].Input:F1} ms");
+        Assert.True(timings[1].Total >= timings[1].Input);
+        Assert.True(timings[0].Input < 25 && timings[2].Input < 25);
+        Assert.Equal(timings[2], app.LastInputFrame);
+    }
+
     [Fact]
     public void Waiting_input_is_handled_before_the_next_frame()
     {

@@ -147,6 +147,47 @@ public sealed class EditorTests : IDisposable
         }
     }
 
+    [Fact]
+    public void After_any_edit_the_kept_layout_is_a_whole_layout()
+    {
+        // tables, display formulas, fences, lists and long lines, edited at random in the live preview: the lines laid
+        // out again after each edit (and their runs) give what a whole layout gives
+        string[] pieces =
+        [
+            "| a | b |", "|---|---|", "| 1 | 2 |", "$$", "x^2 + \\alpha", "```", "code line", "- item " + new string('w', 50),
+            "", "", "plain **bold** words and more words going on " + string.Join(" ", Enumerable.Repeat("long", 12)),
+            "# Heading", "Inline $x^2$ and `code` " + string.Join(" ", Enumerable.Repeat("text", 10)), "> quote line",
+        ];
+        var rnd = new Random(11);
+        var text = string.Join("\n", Enumerable.Range(0, 80).Select(_ => pieces[rnd.Next(pieces.Length)])) + "\n";
+        var e = Open("kept.md", text);
+        e.SetArea(new Tui.Rect(0, 0, 50, 15));
+        var screen = new Tui.Screen(50, 15);
+        e.Draw(screen);
+        var keys = new[] { Tui.Key.Up, Tui.Key.Down, Tui.Key.Enter, Tui.Key.Backspace, Tui.Key.Delete, Tui.Key.End, Tui.Key.Home };
+        for (int step = 0; step < 1500; step++)
+        {
+            int r = rnd.Next(10);
+            if (r < 4)
+                e.HandleKey(new Tui.KeyInput(Tui.Key.Character, "ab |$`*- "[rnd.Next(9)], Tui.Mods.None));
+            else if (r < 9)
+                e.HandleKey(new Tui.KeyInput(keys[rnd.Next(keys.Length)], '\0', Tui.Mods.None));
+            else
+                e.HandleKey(new Tui.KeyInput(Tui.Key.Character, 'z', Tui.Mods.Ctrl));    // undo
+            if (step % 3 == 0) e.Draw(screen);
+            string full = e.FullLayoutSignature(), kept = e.LayoutSignature();
+            if (full != kept)
+            {
+                var fs = full.Split('|')[1].Split(';'); var ks = kept.Split('|')[1].Split(';');
+                var fh = full.Split('|')[2].Split(','); var kh = kept.Split('|')[2].Split(',');
+                if (fs.Length != ks.Length || fh.Length != kh.Length) Assert.Fail($"step {step}: lengths {fs.Length} {ks.Length} {fh.Length} {kh.Length} lines {e.Lines.Count}");
+                int li = Enumerable.Range(0, fs.Length).First(i => fs[i] != ks[i] || fh[i] != kh[i]);
+                Assert.Fail($"step {step} key r={r} row {e.Row}: line {li} \"{e.Lines[li]}\" full {fs[li]} h{fh[li]} kept {ks[li]} h{kh[li]}; around: " +
+                    string.Join(" / ", Enumerable.Range(Math.Max(0, li - 3), 7).Where(i => i < e.Lines.Count).Select(i => $"{i}:{e.Lines[i]}")));
+            }
+        }
+    }
+
     // ---------- editing ----------
     [Fact]
     public void Replace_all_is_case_insensitive_and_counts_matches()

@@ -54,7 +54,7 @@ sealed partial class App
                 new MenuItem(T("Markdown: _live preview"), "", () => editor.SetView(MdView.Live)) { On = () => editor.View == MdView.Live, Choice = true },
                 new MenuItem(T("Markdown: _reading"), "Ctrl+E", () => editor.ToggleReading()) { On = () => editor.View == MdView.Reading, Choice = true }]));
         parts.Add(($"{(editor.ReadOnlyFile ? "  " + Ui.Tc("status", "RO") : "")}" +
-            $"{(editor.ShowTiming ? $"  [key>frame {editor.LastKeyToDrawMs:F1} ms (handler {editor.LastHandlerMs:F1}), draw {editor.LastDrawMs:F1} ms, last key {editor.LastKey}]" : "")}", null));
+            $"{(editor.ShowTiming ? $"  [key>frame {editor.LastKeyToDrawMs:F1} ms (handler {editor.LastHandlerMs:F1}), draw {editor.LastDrawMs:F1} ms, last key {editor.LastKey}; {FrameParts(app.LastInputFrame)}]" : "")}", null));
         if (editor.SpellOn)
         {
             parts.Add(("  ", null));
@@ -124,6 +124,10 @@ sealed partial class App
     void Note(string text) { note = text; noteFresh = true; }
 
     // F1 opens on the section of the file's kind: Markdown's keys in a note, the language servers' in code
+    // The loop's own breakdown of the last key's way to the screen (TuiApp.FrameTiming): where a slow key lost its time.
+    static string FrameParts(TuiApp.FrameTiming t) => FormattableString.Invariant(
+        $"loop {t.Total:F1}: key {t.Input:F1} timer {t.Tick:F1} posted {t.Posted:F1} draw {t.Draw:F1} frame {t.Flush:F1} write {t.Write:F1}, GC {t.Collections} {t.GcPauseMs:F1}, JIT {t.Compiled} {t.JitMs:F1}");
+
     void ShowHelp() => app.RunModal(new HelpDialog(T("Help"), HelpText.For(Ui.Language, Settings.Directory),
         HelpText.SectionFor(editor.IsMarkdown, LanguageServers.Defaults.ContainsKey(editor.LangName))));
 

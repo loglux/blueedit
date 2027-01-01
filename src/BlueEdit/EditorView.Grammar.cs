@@ -75,7 +75,22 @@ partial class EditorView
             from = close < 0 ? l.Length : close + end.Length;
             if (from > 0) spans.Add((0, from));
         }
-        for (var m = Prose.MathRx.Match(l, from); m.Success; m = m.NextMatch()) spans.Add((m.Index, m.Length));
+        foreach (var span in InlineMath(l, from)) spans.Add(span);
+        return spans;
+    }
+
+    // The $…$ of a line from a column, remembered by the line's string: the LaTeX check finds every formula of the
+    // file after each key, and this regex over each line with a $ was most of it (docs/tech/tui.md). An edited line
+    // is a new string, so it is looked at again; a line's entry goes when its string does.
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, Tuple<int, (int, int)[]>> MathSeen = new();
+
+    static (int, int)[] InlineMath(string line, int from)
+    {
+        if (MathSeen.TryGetValue(line, out var known) && known.Item1 == from) return known.Item2;
+        var found = new List<(int, int)>();
+        for (var m = Prose.MathRx.Match(line, from); m.Success; m = m.NextMatch()) found.Add((m.Index, m.Length));
+        var spans = found.ToArray();
+        MathSeen.AddOrUpdate(line, Tuple.Create(from, spans));
         return spans;
     }
 

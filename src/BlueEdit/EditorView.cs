@@ -31,6 +31,19 @@ sealed partial class EditorView
 
     Lang? _lang;
     int[]? _states;                       // block-comment state at the start of each line, null = needs recompute
+    // the states last worked out, with the lines and the language they were for: after an edit only the changed
+    // lines are worked out again (Highlighter.States with the old ones; docs/tech/tui.md, the slow tail)
+    (int[] States, string[] Lines, Lang? Lang)? _statesFrom;
+
+    int[] EnsureStates()
+    {
+        if (_states != null) return _states;
+        _states = _statesFrom is { } f && f.Lang == _lang
+            ? Highlighter.States(Lines, _lang, f.States, f.Lines)
+            : Highlighter.States(Lines, _lang);
+        _statesFrom = (_states, Lines.ToArray(), _lang);
+        return _states;
+    }
     public string LangName => _lang?.Name ?? "Plain";
 
     // resetWrap: true for freshly loaded/created content, false when only the name changed or a document is re-activated.
@@ -38,7 +51,7 @@ sealed partial class EditorView
     {
         // by the name; a script without an extension by its #! line
         _lang = Languages.ForPath(Path) ?? (System.IO.Path.HasExtension(Path) ? null : Languages.ForShebang(Lines[0]));
-        _states = null; _rowOf = null; _liveRow = -1; _badCache.Clear();
+        _states = null; _statesFrom = null; _rowOf = null; _layoutFrom = null; _liveRow = -1; _badCache.Clear();
         if (resetWrap)
         {
             bool prose = _lang == null || _lang.Name is "Markdown" or "LaTeX";
@@ -889,7 +902,12 @@ sealed partial class EditorView
 
     void Touch(bool edit = false)
     {
-        if (edit) { EditVersion++; Modified = true; _states = null; _rowOf = null; _goalX = -1; _lastEditTicks = Environment.TickCount64; }
+        if (edit)
+        {
+            // the layout kept for the next one was, until now, in step with the caret's line shown raw (_liveRow)
+            if (_rowOf != null && _layoutFrom is { } f) _layoutFrom = f with { Row = _liveRow };
+            EditVersion++; Modified = true; _states = null; _rowOf = null; _goalX = -1; _lastEditTicks = Environment.TickCount64;
+        }
         LiveRowChanged();
         Col = Math.Min(Col, Lines[Row].Length);
         EnsureVisible(); CursorMoved?.Invoke();

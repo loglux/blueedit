@@ -8,9 +8,16 @@ sealed partial class App
     internal static string[] SpellLanguagesFor(Settings s) =>
         s.SpellAuto && Spell.SystemLanguages() is { Count: > 0 } system ? system.ToArray() : s.SpellLanguages.ToArray();
 
-    ISpellProvider CreateSpell(Settings s, string[] langs) =>
-        !OperatingSystem.IsWindows() || s.SpellProvider == "hunspell" ? new HunspellSpell(userWords, langs)
-        : s.SpellProvider == "office" && OfficeSpell.Installed ? new OfficeSpell(userWords, langs) : new Spell(userWords, langs);
+    ISpellProvider CreateSpell(Settings s, string[] langs)
+    {
+        ISpellProvider sp = !OperatingSystem.IsWindows() || s.SpellProvider == "hunspell" ? new HunspellSpell(userWords, langs)
+            : s.SpellProvider == "office" && OfficeSpell.Installed ? new OfficeSpell(userWords, langs) : new Spell(userWords, langs);
+        // The first misspelled word a checker answers costs it a few milliseconds once, and that was the third key
+        // typed after opening a file ("abc", the first wrong word), drawn 3.4-4 ms late. A nonsense word asked before
+        // the first frame pays it then (docs/tech/tui.md).
+        app.Post(() => sp.IsCorrect("qzxvbnq"));
+        return sp;
+    }
 
     void ReportGrammarFailures()
     {

@@ -19,11 +19,18 @@ A fast console text editor for writing, mathematics and code, on Windows and Lin
 - **Windows Terminal**: an entry of its own in the new tab menu, with its font and colours
   ([below](#a-tab-in-windows-terminal-and-the-terminal-font)).
 
-A key reaches the screen in about 5 ms. The command is `be`, as `mc` is Midnight Commander.
+A key reaches the screen in about 2 ms: the editor draws the terminal with a layer of its own; on Terminal.Gui, the usual
+C# library it began on, it was 43–55 ms ([docs/tech/tui.md](docs/tech/tui.md)). The command is `be`, as `mc` is Midnight Commander.
 
 ## Install
 
-From the [releases](https://github.com/loglux/blueedit/releases), on Windows 10 or 11, either:
+On Windows 10 or 11, with [winget](https://learn.microsoft.com/windows/package-manager/), one command — it fetches the
+installer below and runs it silently with its defaults (the editor alone; grammar and the rest from the menus later).
+A new release reaches the catalogue when its update there is merged, so for a while it may give the one before:
+
+    winget install Loglux.BlueEdit
+
+Or from the [releases](https://github.com/loglux/blueedit/releases), either:
 
 - **the installer**, `blueedit-<version>-win-x64-setup.exe`: for your user, no administrator rights; it adds `be` to
   PATH, the Start menu and "Open with BlueEdit", and offers grammar checking — rules, a language model only where the
@@ -233,7 +240,7 @@ The file lives in `%APPDATA%\blueedit\` (on Linux `~/.config/blueedit/`) and exp
 | `styleFocus` | all but informal words | what **Ctrl+F7** looks for: officialese, wordiness, repetition, informal words in academic writing (**Tools → Style options…**) |
 | `lsp`, `languageServers`, `formatters` | `true`, `{}`, `{}` | language servers for code, your own servers by language, formatters by language ([docs/lsp.md](docs/lsp.md)) |
 | `fastScroll` | `false` | let the terminal move scrolled lines itself (much less output); experimental, Windows Terminal has shown it wrongly |
-| `showTiming` | `false` | for developers: the status line shows how long the last key took to reach the screen (`BLUEEDIT_TIMING=1` does the same) |
+| `showTiming` | `false` | for developers: the status line shows how long the last key took to reach the screen and where the time went (`BLUEEDIT_TIMING=1` does the same) |
 | `colors` | `{}` | overrides, e.g. `{ "keyword": "#ffcc00", "background": "#101820" }` |
 | `fontSetup`, `font`, `fontSize` | `"auto"`, `"Cascadia Mono"`, `12` | the Windows Terminal profile and its font, [see below](#a-tab-in-windows-terminal-and-the-terminal-font) |
 

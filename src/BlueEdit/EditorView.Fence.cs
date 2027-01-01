@@ -12,7 +12,7 @@ partial class EditorView
 
     void EnsureFences()
     {
-        _states ??= Highlighter.States(Lines, _lang);
+        _states = EnsureStates();
         if (ReferenceEquals(_fenceFor, _states)) return;
         _fenceFor = _states;
         int n = Lines.Count;
@@ -58,7 +58,7 @@ partial class EditorView
     /// <summary>The aligned form of a line of a Markdown table, or null when the line is not in one.</summary>
     Disp? TableDisp(int li)
     {
-        _states ??= Highlighter.States(Lines, _lang);
+        _states = EnsureStates();
         if (!ReferenceEquals(_tablesFor, _states))
         {
             _tablesFor = _states;

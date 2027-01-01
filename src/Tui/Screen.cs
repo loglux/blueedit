@@ -138,6 +138,17 @@ public sealed class Screen
     /// <summary>Builds the terminal output that turns what the terminal shows into the current back buffer. Empty when nothing changed.</summary>
     public string Flush()
     {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        var frame = FlushCore();
+        LastFlushMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+        return frame;
+    }
+
+    /// <summary>How long the last <see cref="Flush"/> took to build its output.</summary>
+    public double LastFlushMs { get; private set; }
+
+    string FlushCore()
+    {
         var sb = new StringBuilder(256);
         SendTitle(sb);
         if (_forceClear)
@@ -344,9 +355,18 @@ public sealed class Screen
         _termX = _termY = -1;
     }
 
+    // Only what changed is sent, as Microsoft Edit does: a colour by itself, an attribute turned on or off by its own
+    // code. A whole style (reset, attributes, both colours: ~40 bytes) for every change made a Markdown frame, with its
+    // many colours, about twice the bytes of a plain one (docs/tech/tui.md, the slow tail).
     void AppendStyle(StringBuilder sb, Style s)
     {
         if (_sgrKnown && s == _sgr) return;
+        if (_sgrKnown)
+        {
+            AppendStyleChange(sb, _sgr, s);
+            _sgr = s;
+            return;
+        }
         sb.Append("\x1b[0");
         if ((s.Attr & Attr.Bold) != 0) sb.Append(";1");
         if ((s.Attr & Attr.Dim) != 0) sb.Append(";2");
@@ -357,5 +377,38 @@ public sealed class Screen
         if (s.Bg >= 0) sb.Append(";48;2;").Append((s.Bg >> 16) & 255).Append(';').Append((s.Bg >> 8) & 255).Append(';').Append(s.Bg & 255);
         sb.Append('m');
         _sgr = s; _sgrKnown = true;
+    }
+
+    static void AppendStyleChange(StringBuilder sb, Style from, Style to)
+    {
+        sb.Append("\x1b[");
+        bool first = true;
+        void Code(string c) { if (!first) sb.Append(';'); sb.Append(c); first = false; }
+        Attr off = from.Attr & ~to.Attr, on = to.Attr & ~from.Attr;
+        // bold and dim share their off code (22): when either goes, the other is set again if it stays
+        if ((off & (Attr.Bold | Attr.Dim)) != 0)
+        {
+            Code("22");
+            on |= to.Attr & (Attr.Bold | Attr.Dim);
+        }
+        if ((off & Attr.Italic) != 0) Code("23");
+        if ((off & Attr.Underline) != 0) Code("24");
+        if ((off & Attr.Reverse) != 0) Code("27");
+        if ((on & Attr.Bold) != 0) Code("1");
+        if ((on & Attr.Dim) != 0) Code("2");
+        if ((on & Attr.Italic) != 0) Code("3");
+        if ((on & Attr.Underline) != 0) Code("4");
+        if ((on & Attr.Reverse) != 0) Code("7");
+        if (to.Fg != from.Fg)
+        {
+            if (to.Fg < 0) Code("39");
+            else { Code("38;2;"); sb.Append((to.Fg >> 16) & 255).Append(';').Append((to.Fg >> 8) & 255).Append(';').Append(to.Fg & 255); }
+        }
+        if (to.Bg != from.Bg)
+        {
+            if (to.Bg < 0) Code("49");
+            else { Code("48;2;"); sb.Append((to.Bg >> 16) & 255).Append(';').Append((to.Bg >> 8) & 255).Append(';').Append(to.Bg & 255); }
+        }
+        sb.Append('m');
     }
 }

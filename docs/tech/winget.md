@@ -10,7 +10,11 @@ virtual machine, scans the installer) and a moderator merges. Started on 9 Novem
 `loglux/winget-pkgs`, Microsoft's Contributor License Agreement accepted there (as an individual) the same day. Still
 waiting for a moderator on 17 December 2026, the same pull request was moved to 0.4.11 (the 0.4.9 folder replaced by
 0.4.11, the title changed), so that a first install gets the installer that no longer downloads models again; on
-18 December to 0.4.12 the same way.
+18 December to 0.4.12 the same way, on 19 December to 0.4.13, on 31 December to 0.4.14 (with the privacy policy the
+moderator asked for, below). **Merged on 31 December 2026 with 0.4.13**, the moderator's approval coming an hour
+before the 0.4.14 push to the branch; `winget show Loglux.BlueEdit` finds it. Releases after that go as update pull
+requests from a branch of their own off upstream `master` (0.4.14: microsoft/winget-pkgs#522764, opened 04:55, approved by a moderator and merged
+06:07 on 31 December 2026: an update took an hour, the new package seven weeks).
 Manifest schema 1.28, the one winget-pkgs' pull request template asks for.
 
 ## The manifests

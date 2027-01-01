@@ -8,12 +8,15 @@ partial class EditorView
     int[][]? _segs;         // per line: start column of every segment
     int[] _hangs = Array.Empty<int>();   // per line: columns the continuation rows are indented by (hanging indent)
     int _layoutCap;         // characters per row the layout was built for
+    // The last full layout and what it was made from, so that after an edit only the changed lines (and the block
+    // each is in) are laid out again; null when something else changed (view, width, pictures): a whole layout then.
+    (string[] Lines, int[] States, int[][] Segs, int[] Hangs, int Cap, int Row)? _layoutFrom;
     int _goalX = -1;        // remembered x for vertical movement (-1 = take it from the cursor)
 
     public void ToggleSoftWrap()
     {
         WrapOn = !WrapOn;
-        _rowOf = null; _left = 0; _top = 0;
+        _rowOf = null; _layoutFrom = null; _left = 0; _top = 0;
         Touch();
     }
 
@@ -27,17 +30,55 @@ partial class EditorView
         if (_rowOf != null && _layoutCap == cap && _rowOf.Length == Lines.Count + 1) return;
 
         int n = Lines.Count;
-        _states ??= Highlighter.States(Lines, _lang);
+        _states = EnsureStates();
+        var kept = KeptLayout(cap);
         _rowOf = new int[n + 1]; _segs = new int[n][]; _hangs = new int[n];
         int row = 0;
         for (int i = 0; i < n; i++)
         {
             _rowOf[i] = row;
-            LayoutLine(i, cap);
+            if (kept != null && kept[i] >= 0) { _segs[i] = _layoutFrom!.Value.Segs[kept[i]]; _hangs[i] = _layoutFrom.Value.Hangs[kept[i]]; }
+            else LayoutLine(i, cap);
             row += _segs[i].Length;
         }
         _rowOf[n] = row; _layoutCap = cap;
+        _layoutFrom = (Lines.ToArray(), _states, _segs, _hangs, cap, Row);
     }
+
+    // For each line, the line of the last layout whose rows it can keep, or -1 to lay it out again. Laid out again:
+    // the lines that changed (the same string object kept means unchanged, as in Highlighter.States), those whose
+    // highlighting state changed, the caret's old and new lines (markup shown there), and around all of them the
+    // whole run of lines they belong to: up and down to a blank line outside any block, so a table, a display
+    // formula or a paragraph is laid out as one (a line's picture depends on its neighbours there). Measured: a
+    // whole layout of a 2,000-line Markdown file was most of a key's work (docs/tech/tui.md).
+    int[]? KeptLayout(int cap)
+    {
+        if (_layoutFrom is not { } f || f.Cap != cap) return null;
+        int n = Lines.Count, m = f.Lines.Length;
+        int first = 0;
+        while (first < n && first < m && ReferenceEquals(Lines[first], f.Lines[first])) first++;
+        int same = 0;
+        while (same < n - first && same < m - first && ReferenceEquals(Lines[n - 1 - same], f.Lines[m - 1 - same])) same++;
+        var kept = new int[n];
+        for (int i = 0; i < n; i++) kept[i] = i < first ? i : i >= n - same ? i - n + m : -1;
+        for (int i = 0; i < n; i++) if (kept[i] >= 0 && _states![i] != f.States[kept[i]]) kept[i] = -1;
+        // the caret's old line, where it is now
+        int oldRow = f.Row < first ? f.Row : f.Row >= m - same ? f.Row - m + n : -1;
+        if (oldRow >= 0 && oldRow < n) kept[oldRow] = -1;
+        if (Row < n) kept[Row] = -1;
+        // spread over each run
+        var spread = (int[])kept.Clone();
+        for (int i = 0; i < n; i++)
+        {
+            if (kept[i] >= 0) continue;
+            for (int j = i - 1; j >= 0 && spread[j] >= 0 && !Gap(j); j--) spread[j] = -1;
+            for (int j = i + 1; j < n && kept[j] >= 0 && !Gap(j); j++) spread[j] = -1;
+        }
+        return spread;
+    }
+
+    // a blank line outside any block ends a run of lines laid out together; it is laid out again with its run
+    bool Gap(int li) => _states![li] == 0 && _states[li + 1] == 0 && Lines[li].Length == 0;
 
     void LayoutLine(int li, int cap)
     {
@@ -93,7 +134,17 @@ partial class EditorView
         return string.Join(",", _rowOf!) + "|" + string.Join(";", _segs!.Select(s => string.Join(",", s))) + "|" + string.Join(",", _hangs);
     }
 
-    internal void DropLayout() => _rowOf = null;
+    internal void DropLayout() { _rowOf = null; _layoutFrom = null; }
+
+    /// <summary>A whole layout's signature, the current (kept) layout left as it was: for tests.</summary>
+    internal string FullLayoutSignature()
+    {
+        var keep = (_rowOf, _segs, _hangs, _layoutFrom, _layoutCap);
+        _rowOf = null; _layoutFrom = null;
+        var s = LayoutSignature();
+        (_rowOf, _segs, _hangs, _layoutFrom, _layoutCap) = keep;
+        return s;
+    }
 
     // Break at the last space that fits (the space stays at the end of its row); hard-break very long words.
     // Rows after the first have `hang` fewer columns (they are drawn indented).

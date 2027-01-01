@@ -129,6 +129,12 @@ sealed partial class App : IDisposable
         editor.CursorMoved += () => { if (noteFresh) noteFresh = false; else note = ""; if (editor.Row != signatureRow) signature = null; };
         SyncTerminalProfile();
         if (settingsError != null) Note(Tf("Settings: {0}", settingsError));
+        // BLUEEDIT_TIMELOG=<file>: beside the editor's key (K) and frame (D) stamps, one line per frame after input with
+        // the loop's breakdown (F <utc ticks> key timer posted draw frame write ms, collections, GC pause ms, methods
+        // compiled, JIT ms): how a slow key is found (docs/tech/tui.md).
+        if (Environment.GetEnvironmentVariable("BLUEEDIT_TIMELOG") is { Length: > 0 } timeLog)
+            app.InputFramed = t => File.AppendAllText(timeLog, FormattableString.Invariant(
+                $"F {DateTime.UtcNow.Ticks} {t.Input:F2} {t.Tick:F2} {t.Posted:F2} {t.Draw:F2} {t.Flush:F2} {t.Write:F2} {t.Collections} {t.GcPauseMs:F2} {t.Compiled} {t.JitMs:F2}\n"));
         app.Tick = () => { CheckDisk(); ReportGrammarFailures(); SyncLanguageServer(); StoreRecovery(); SayWhyNoImages(); };
         escapeClose = EscapeClose;
         editor.EscapeAction = escapeClose;
@@ -166,6 +172,30 @@ sealed partial class App : IDisposable
 
     public void Dispose() => host.Dispose();
 
+    // The first key typed after opening paid 7-8 ms of JIT on the main thread (the code of an edit compiled for the
+    // first time; docs/tech/tui.md). Right after the first frame, before anyone can type, a scratch Markdown document
+    // is edited and drawn off screen, on the main thread (the editor's shared caches are not for other threads), so
+    // that code is ready. Never saved: the path is only for its language.
+    void WarmUp()
+    {
+        var w = new EditorView { Spell = spell, SpellOn = editor.SpellOn, LatexCheckOn = editor.LatexCheckOn, LatexStyleOn = editor.LatexStyleOn };
+        w.Recover(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "blueedit-warm-up.md"),
+            "# Title\n\n- item with **bold** and `code` and $x^2 + \\alpha$ words\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
+            new System.Text.UTF8Encoding(false), false);
+        var s = new Screen(80, 12);
+        w.SetArea(new Rect(0, 0, 80, 12));
+        w.Draw(s);
+        w.HandleKey(new KeyInput(Key.Down, '\0', Mods.None));
+        w.HandleKey(new KeyInput(Key.Down, '\0', Mods.None));
+        foreach (var k in new[] { new KeyInput(Key.Character, 'w'), new KeyInput(Key.Character, 'q'), new KeyInput(Key.Character, 'x'),
+                                  new KeyInput(Key.Backspace), new KeyInput(Key.Enter), new KeyInput(Key.Character, 'z') })
+        {
+            w.HandleKey(k);
+            w.Draw(s);
+            s.Flush();
+        }
+    }
+
     /// <summary>Runs the editor until it quits; the terminal is given back by <see cref="Dispose"/>.</summary>
     public void Run()
     {
@@ -174,6 +204,8 @@ sealed partial class App : IDisposable
         AskTerminalForGraphics();
         app.Post(OfferRecovery);
         if (firstRun) app.Post(Welcome);
+        // posted work runs before the first frame: the warm-up goes a little after it
+        Task.Delay(50).ContinueWith(_ => app.Post(WarmUp), TaskScheduler.Default);
         try { app.Run(); }
         catch (Exception) when (settings.AutoRecoverSeconds > 0)
         {

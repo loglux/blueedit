@@ -491,6 +491,38 @@ static class Highlighter
         return toks;
     }
 
+    /// <summary>The states again after an edit, from the ones worked out for <paramref name="oldLines"/>: lines are
+    /// compared by reference (an edit puts a new string in, the others stay the same objects), the lines before the
+    /// first changed one keep their states, and the pass stops at the first line after the change that starts in the
+    /// state it started in before: from there on nothing differs. Typing a letter costs one line, not the document
+    /// (2,000 lines: 1 ms a key, hashing every line for the cache; docs/tech/tui.md).</summary>
+    public static int[] States(IReadOnlyList<string> lines, Lang? lang, int[] old, IReadOnlyList<string> oldLines)
+    {
+        int n = lines.Count, m = oldLines.Count;
+        if (lang == null || !lang.MultiLine) return new int[n + 1];
+        if (old.Length != m + 1) return States(lines, lang);
+        int first = 0;
+        while (first < n && first < m && ReferenceEquals(lines[first], oldLines[first])) first++;
+        if (first == n && n == m) return old;
+        int same = 0;                                       // lines unchanged at the end
+        while (same < n - first && same < m - first && ReferenceEquals(lines[n - 1 - same], oldLines[m - 1 - same])) same++;
+        var s = new int[n + 1];
+        Array.Copy(old, s, first + 1);
+        int st = old[first];
+        for (int i = first; i < n; i++)
+        {
+            if (i >= n - same && st == old[i - n + m])
+            {
+                Array.Copy(old, i - n + m, s, i, n + 1 - i);
+                return s;
+            }
+            s[i] = st;
+            ClassifyCached(lines[i], lang, st, out st);
+        }
+        s[n] = st;
+        return s;
+    }
+
     /// <summary>Block-comment state at the start of every line (only meaningful for languages with multi-line blocks).</summary>
     public static int[] States(IReadOnlyList<string> lines, Lang? lang)
     {

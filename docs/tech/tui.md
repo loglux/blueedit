@@ -13,7 +13,16 @@ The editor first ran on [Terminal.Gui](https://github.com/gui-cs/Terminal.Gui). 
 
 - **Typing latency.** Terminal.Gui polled the console for input every 20 ms. Key pressed → character on the screen
   was **43–55 ms** with it, measured with a 2,000-line Markdown file. On the own layer: **4.8 ms median, p95 9 ms**
-  (120×30), 9 ms at 220×50. The input thread now blocks on the console and wakes the moment a byte arrives. "Typing must
+  (120×30), 9 ms at 220×50.
+  The loop times each key's way to the screen itself (`TuiApp.FrameTiming`: handling, the timer, posted work,
+  drawing, building the frame, writing it, collections, methods compiled on the main thread; in the status line with
+  `showTiming`, a line per frame in `BLUEEDIT_TIMELOG`). It found the JIT compiling on the main thread while typing,
+  so `TieredPGO` and quick JIT for loops are off (`BlueEdit.csproj`); the wrap layout and the LaTeX check are kept
+  between keys, so a key in a long Markdown file costs about what it does in plain text. Right after the first
+  frame a scratch Markdown document is edited and drawn off screen (`App.WarmUp`), so the first key typed does not
+  wait for its code to be compiled, and the spell checker is asked one nonsense word, so the first misspelled word
+  typed does not pay for its first answer.
+  The input thread now blocks on the console and wakes the moment a byte arrives. "Typing must
   never wait" is the project's first rule, and this was the biggest single cost.
 - **Ctrl+Z.** .NET's console stream (and `ReadFile`) treats Ctrl+Z as end of input on Windows: input stopped after
   the first Ctrl+Z. The Windows backend reads with `ReadConsoleW`, which does not.
@@ -272,3 +281,4 @@ Russian layout comments a line, the rest of the keys as before. **Not checked**:
   are `[ ]` now; `► ◄` are in it.
 - WSL passes Windows Terminal's `WT_SESSION` to Linux programs; it does not mean the Windows build.
 - A UI test that waits fractions of a second for the editor fails when the computer is busy (docs/ci.md).
+

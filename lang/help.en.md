@@ -163,7 +163,7 @@ A paragraph is checked in its language among the spelling ones: by its letters, 
 Tools > Settings   | The usual settings as a list: Space or Left/Right changes, Enter saves and applies. Its last row opens settings.json (all of them, with comments), where F2 applies the changes
 View > Theme       | DOS blue, dark or light; single colours are set in the settings
 View > Clock       | The time at the right of the menu bar; again: the date and the time; again: off (remembered, setting clock)
-showTiming         | For developers, in settings.json: the status line shows how long the last key took to reach the screen
+showTiming         | For developers, in settings.json: the status line shows how long the last key took to reach the screen and where the time went
 Interface language | Setting uiLanguage: auto, en or ru (menus, messages). Alt+Ф and Alt+A open the same menu, whatever the keyboard layout
 Tools > Terminal tab and font | BlueEdit's own Windows Terminal profile: a new tab from the terminal's ˅ menu, with the font and colours. Added at the first start there, seen after restarting the terminal; or a how-to
 Tools > Command be | Puts the editor's folder in your PATH (or takes it out): "be" then starts it in any new console

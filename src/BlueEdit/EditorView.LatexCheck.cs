@@ -13,6 +13,11 @@ partial class EditorView
 
     (List<string> Lines, int Version, bool Style, IReadOnlySet<string> Ignored, IReadOnlyList<LspDiagnostic> Found)? _latexFound;
 
+    // What each formula's text was found to have, from the last pass: a formula not edited is not checked again
+    // (checking every formula of a 2,000-line file after each key was most of a Markdown frame, docs/tech/tui.md).
+    // Only the texts met in the last pass are kept, so it holds as many as the file has, and is never cleared at once.
+    Dictionary<string, (LatexCheck.Problem[] Errors, LatexCheck.Problem[] Style)> _latexChecked = new();
+
     /// <summary>The errors (and warnings) of the file's formulas, as diagnostics with the source "LaTeX".</summary>
     internal IReadOnlyList<LspDiagnostic> LatexDiagnostics()
     {
@@ -20,10 +25,14 @@ partial class EditorView
         if (_latexFound is { } f && ReferenceEquals(f.Lines, Lines) && f.Version == EditVersion && f.Style == LatexStyleOn
             && ReferenceEquals(f.Ignored, IgnoredRules)) return f.Found;
         var found = new List<LspDiagnostic>();
+        var seen = new Dictionary<string, (LatexCheck.Problem[] Errors, LatexCheck.Problem[] Style)>(_latexChecked.Count);
         foreach (var (text, at) in Formulas())
         {
-            var style = LatexStyleOn ? LatexCheck.Style(text).Where(p => !IgnoredRules.Contains(p.Rule)) : [];
-            foreach (var p in LatexCheck.Check(text).Concat(style))
+            if (!seen.TryGetValue(text, out var checkedText))
+                seen[text] = checkedText = _latexChecked.TryGetValue(text, out var known) ? known
+                    : (LatexCheck.Check(text).ToArray(), LatexCheck.Style(text).ToArray());
+            var style = LatexStyleOn ? checkedText.Style.Where(p => !IgnoredRules.Contains(p.Rule)) : [];
+            foreach (var p in checkedText.Errors.Concat(style))
             {
                 var (l1, c1) = at[Math.Min(p.Offset, at.Count - 1)];
                 var (l2, c2) = at[Math.Min(p.Offset + Math.Max(p.Length, 1) - 1, at.Count - 1)];
@@ -34,6 +43,7 @@ partial class EditorView
             }
         }
         found.Sort((a, b) => a.Line != b.Line ? a.Line.CompareTo(b.Line) : a.Col.CompareTo(b.Col));
+        _latexChecked = seen;
         _latexFound = (Lines, EditVersion, LatexStyleOn, IgnoredRules, found);
         return found;
     }

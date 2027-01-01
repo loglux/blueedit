@@ -70,7 +70,93 @@ public class ScreenTests
         var s = new Screen(5, 1);
         s.Flush();
         s.Set(0, 0, 'x', Style.Rgb(255, 0x112233, Attr.Bold | Attr.Underline));
-        Assert.Equal("\x1b[1;1H\x1b[0;1;4;38;2;0;0;255;48;2;17;34;51mx", s.Flush());
+        Assert.Equal("\x1b[1;1H\x1b[1;4;38;2;0;0;255;48;2;17;34;51mx", s.Flush());   // from the default: only what differs
+    }
+
+    [Fact]
+    public void A_style_change_sends_only_what_changed()
+    {
+        var s = new Screen(5, 1);
+        s.Flush();
+        s.Set(0, 0, 'a', Style.Rgb(0xff0000, 0x000080, Attr.Bold));
+        s.Set(1, 0, 'b', Style.Rgb(0x00ff00, 0x000080, Attr.Bold));      // the colour alone
+        s.Set(2, 0, 'c', Style.Rgb(0x00ff00, 0x000080, Attr.Dim));       // bold off, dim on
+        s.Set(3, 0, 'd', Style.Rgb(-1, 0x000080));                        // dim off, default colour
+        Assert.Equal("\x1b[1;1H\x1b[1;38;2;255;0;0;48;2;0;0;128ma\x1b[38;2;0;255;0mb\x1b[22;2mc\x1b[22;39md", s.Flush());
+    }
+
+    // Every cell shows the style it was drawn with, read back from the frames as a terminal reads them: random styles
+    // over several frames, so every change from every style is met.
+    [Fact]
+    public void Whatever_the_styles_each_cell_shows_its_own()
+    {
+        var rnd = new Random(3);
+        int[] colours = [-1, 0xff0000, 0x00ff00, 0x0000ff, 0x112233];
+        var s = new Screen(30, 3);
+        var term = new SgrModel(30, 3);
+        term.Feed(s.Flush());
+        for (int frame = 0; frame < 200; frame++)
+        {
+            var want = new Dictionary<(int, int), Style>();
+            for (int k = 0; k < 15; k++)
+            {
+                int x = rnd.Next(30), y = rnd.Next(3);
+                var st = new Style(colours[rnd.Next(colours.Length)], colours[rnd.Next(colours.Length)], (Attr)rnd.Next(32));
+                s.Set(x, y, (char)('a' + rnd.Next(26)), st);
+                want[(x, y)] = st;
+            }
+            term.Feed(s.Flush());
+            foreach (var ((x, y), st) in want) Assert.Equal(st, term.Cells[y, x]);
+        }
+    }
+
+    /// <summary>Just enough of a terminal: cursor moves (CSI row;col H) and SGR, the style of every printed cell.</summary>
+    sealed class SgrModel(int w, int h)
+    {
+        public readonly Style[,] Cells = new Style[h, w];
+        Style _cur = Style.Default;
+        int _x, _y;
+
+        public void Feed(string d)
+        {
+            for (int i = 0; i < d.Length; i++)
+            {
+                if (d[i] != '\x1b') { if (_y < h && _x < w) Cells[_y, _x] = _cur; _x++; continue; }
+                if (i + 1 >= d.Length || d[i + 1] != '[') { i++; continue; }
+                int j = i + 2;
+                while (j < d.Length && (char.IsDigit(d[j]) || d[j] == ';' || d[j] == '?')) j++;
+                var args = d[(i + 2)..j];
+                char cmd = d[j];
+                if (cmd == 'm') Sgr(args);
+                else if (cmd == 'H') { var p = args.Split(';'); _y = int.Parse(p[0]) - 1; _x = int.Parse(p[1]) - 1; }
+                i = j;
+            }
+        }
+
+        void Sgr(string args)
+        {
+            var p = args.Length == 0 ? [0] : args.Split(';').Select(int.Parse).ToArray();
+            for (int k = 0; k < p.Length; k++)
+            {
+                switch (p[k])
+                {
+                    case 0: _cur = Style.Default; break;
+                    case 1: _cur = _cur with { Attr = _cur.Attr | Attr.Bold }; break;
+                    case 2: _cur = _cur with { Attr = _cur.Attr | Attr.Dim }; break;
+                    case 3: _cur = _cur with { Attr = _cur.Attr | Attr.Italic }; break;
+                    case 4: _cur = _cur with { Attr = _cur.Attr | Attr.Underline }; break;
+                    case 7: _cur = _cur with { Attr = _cur.Attr | Attr.Reverse }; break;
+                    case 22: _cur = _cur with { Attr = _cur.Attr & ~(Attr.Bold | Attr.Dim) }; break;
+                    case 23: _cur = _cur with { Attr = _cur.Attr & ~Attr.Italic }; break;
+                    case 24: _cur = _cur with { Attr = _cur.Attr & ~Attr.Underline }; break;
+                    case 27: _cur = _cur with { Attr = _cur.Attr & ~Attr.Reverse }; break;
+                    case 39: _cur = _cur with { Fg = -1 }; break;
+                    case 49: _cur = _cur with { Bg = -1 }; break;
+                    case 38: _cur = _cur with { Fg = (p[k + 2] << 16) | (p[k + 3] << 8) | p[k + 4] }; k += 4; break;
+                    case 48: _cur = _cur with { Bg = (p[k + 2] << 16) | (p[k + 3] << 8) | p[k + 4] }; k += 4; break;
+                }
+            }
+        }
     }
 
     [Fact]

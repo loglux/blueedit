@@ -101,6 +101,54 @@ public sealed class TuiApp
         while (_posted.TryDequeue(out var work)) work();
     }
 
+    /// <summary>Where the time from input to its frame went, in milliseconds: handling the input (and what was waiting
+    /// behind it), the timer's work if it ran before the frame, posted work, drawing into the screen, building the
+    /// frame's output, writing it; garbage collections and their pauses, methods compiled on this thread and for how
+    /// long (a slow key shows which of them it was; docs/tech/tui.md).</summary>
+    public readonly record struct FrameTiming(double Input, double Tick, double Posted, double Draw, double Flush, double Write,
+        int Collections, double GcPauseMs, long Compiled, double JitMs)
+    {
+        public double Total => Input + Tick + Posted + Draw + Flush + Write;
+    }
+
+    /// <summary>The timing of the last frame that followed input.</summary>
+    public FrameTiming LastInputFrame { get; private set; }
+
+    /// <summary>Called with every frame that followed input (after it was written).</summary>
+    public Action<FrameTiming>? InputFramed { get; set; }
+
+    long _ftStart, _ftJit0, _ftComp0;
+    int _ftGc0;
+    TimeSpan _ftPause0;
+    double _ftInput, _ftTick;
+    double _drawMs, _presentMs;
+
+    static double Ms(long from) => System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
+
+    void BeginFrameTiming()
+    {
+        if (_ftStart != 0) return;                                  // input again before the frame: one timing for both
+        _ftStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        _ftGc0 = GC.CollectionCount(0);
+        _ftPause0 = GC.GetTotalPauseDuration();
+        _ftComp0 = System.Runtime.JitInfo.GetCompiledMethodCount(currentThread: true);
+        _ftJit0 = System.Runtime.JitInfo.GetCompilationTime(currentThread: true).Ticks;
+        _ftInput = _ftTick = 0;
+    }
+
+    void EndFrameTiming(double posted)
+    {
+        if (_ftStart == 0) return;
+        _ftStart = 0;
+        double flush = _term.Screen.LastFlushMs;
+        var t = new FrameTiming(_ftInput, _ftTick, posted, _drawMs, flush, Math.Max(0, _presentMs - flush),
+            GC.CollectionCount(0) - _ftGc0, (GC.GetTotalPauseDuration() - _ftPause0).TotalMilliseconds,
+            System.Runtime.JitInfo.GetCompiledMethodCount(currentThread: true) - _ftComp0,
+            TimeSpan.FromTicks(System.Runtime.JitInfo.GetCompilationTime(currentThread: true).Ticks - _ftJit0).TotalMilliseconds);
+        LastInputFrame = t;
+        InputFramed?.Invoke(t);
+    }
+
     /// <summary>Runs until <see cref="RequestStop"/> is called.</summary>
     public void Run()
     {
@@ -108,23 +156,31 @@ public sealed class TuiApp
         long lastTick = Environment.TickCount64;
         while (!_stop)
         {
+            long p0 = System.Diagnostics.Stopwatch.GetTimestamp();
             RunPosted();
+            double posted = Ms(p0);
             Render();
+            EndFrameTiming(posted);
             bool got = _term.TryNext(out var ev, Math.Min(250, TickMs));
             if (got && ev is WakeInput) continue;
             if (got && ev != null)
             {
+                BeginFrameTiming();
+                long i0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Dispatch(ev);
                 // Input that is already waiting (a held arrow key, a fast typist) is handled before the next frame,
                 // so the screen never falls behind the keyboard. Capped so a flood still shows progress.
                 long until = Environment.TickCount64 + CoalesceMs;
                 while (!_stop && _modals.Count == 0 && Environment.TickCount64 < until && _term.TryNext(out var more, 0) && more != null)
                     Dispatch(more);
+                _ftInput += Ms(i0);
             }
             if (Tick != null && Menu?.IsOpen != true && !_stop && Environment.TickCount64 - lastTick >= TickMs)
             {
                 lastTick = Environment.TickCount64;
+                long k0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Tick();
+                if (_ftStart != 0) _ftTick += Ms(k0);
             }
         }
     }
@@ -169,6 +225,7 @@ public sealed class TuiApp
     /// <summary>Draws everything and sends the changes to the terminal.</summary>
     public void Render()
     {
+        long d0 = System.Diagnostics.Stopwatch.GetTimestamp();
         var s = _term.Screen;
         if (Title != null) s.Title = Title();
         Root?.Draw(s);
@@ -177,7 +234,10 @@ public sealed class TuiApp
         if (Menu?.IsOpen == true) { Menu.DrawDropDown(s, Theme); cursor = null; }
         foreach (var m in _modals) { m.Draw(s, Theme); cursor = m.Cursor; }
         if (cursor is { } c) s.SetCursor(c.X, c.Y, true); else s.SetCursor(0, 0, false);
+        long d1 = System.Diagnostics.Stopwatch.GetTimestamp();
+        _drawMs = (d1 - d0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         _term.Present();
+        _presentMs = Ms(d1);
     }
 }
 

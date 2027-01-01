@@ -32,7 +32,7 @@ partial class EditorView
     internal (int First, int Last)? FormulaLines(int li)
     {
         if ((uint)li >= (uint)Lines.Count || _lang == null) return null;
-        var st = _states ??= Highlighter.States(Lines, _lang);
+        var st = EnsureStates();
         bool In(int i) => i >= 0 && i < Lines.Count && st[i] > 0 && _lang.Blocks[st[i] - 1].Kind == Tok.Math;
         int at = In(li) ? li : In(li + 1) ? li + 1 : -1;       // inside, or the line that opens it
         if (at < 0) return null;
@@ -54,7 +54,7 @@ partial class EditorView
     Disp? ConcealFor(int li)
     {
         if (!Concealing || RawLine(li)) return null;
-        _states ??= Highlighter.States(Lines, _lang);
+        _states = EnsureStates();
         int st = _states[li];
         var line = Lines[li];
         // display math: the $$ and \[ \] delimiter lines vanish, the lines between them become a picture or Unicode
@@ -137,7 +137,7 @@ partial class EditorView
         if (!Concealing || !WrapOn || _rowOf == null) return;
         EnsureLayout();
         var top = SegmentAt(_top);
-        _rowOf = null;
+        _rowOf = null; _layoutFrom = null;
         EnsureLayout();
         _top = Math.Clamp(_rowOf![top.Line] + Math.Min(top.Index, _segs![top.Line].Length - 1), 0, Math.Max(0, TotalRows - 1));
         if (!ReadingView) EnsureVisible();
@@ -150,7 +150,7 @@ partial class EditorView
     {
         if (!IsMarkdown) return;
         if (v != MdView.Reading) _editView = v;
-        View = v; _anchor = null; _rowOf = null; _liveRow = -1;
+        View = v; _anchor = null; _rowOf = null; _layoutFrom = null; _liveRow = -1;
         Touch();
     }
 
