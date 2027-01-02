@@ -299,7 +299,7 @@ sealed partial class App
             Row("Ollama", T("a program for models (ollama.com); its models are listed")),
             Row("LM Studio", T("a program for models (lmstudio.ai); its models are listed")),
             Row(T("Cloud service"), T("OpenAI, Claude, Gemini, DeepSeek: with a key; the text leaves the computer")),
-            Row(T("Another model server"), T("an address and maybe a key: llama-server on the network, another service with OpenAI's API")),
+            Row(T("Another model server"), T("llama-server on the network or any OpenAI-style API; a key if needed")),
             Row("LanguageTool", T("rules for 31 languages; no video card (Java, ~530 MB)")) + Have(ProofingTools.HasLanguageTool(h)),
             Row("Harper", T("fast rules for English; no video card (~60 MB)")) + Have(ProofingTools.HasHarper(h)),
         };
@@ -588,7 +588,10 @@ sealed partial class App
         Note(Tf("Spelling: {0}", SpellingLanguagesNow()));
     }
 
-    string SpellingLanguagesNow() => (settings.SpellAuto ? T("auto") + ", " : "") + string.Join("/", spell.Languages.Select(Spell.ShortTag));
+    // "auto, en-GB/en-US"; with no dictionary for any of them (Hunspell before any is downloaded) "auto, none", not
+    // "auto," with nothing after it (seen in the Linux newcomer walk, 2 January 2027)
+    string SpellingLanguagesNow() => (settings.SpellAuto ? T("auto") + ", " : "")
+        + (spell.Languages.Count == 0 ? T("none") : string.Join("/", spell.Languages.Select(Spell.ShortTag)));
 
     // What Tools shows beside its items: from the settings in memory, as the menu asks with every frame.
     string GrammarNow() => string.Join(", ", settings.Grammar.Select(e => e switch

@@ -18,7 +18,8 @@ The editor first ran on [Terminal.Gui](https://github.com/gui-cs/Terminal.Gui). 
   drawing, building the frame, writing it, collections, methods compiled on the main thread; in the status line with
   `showTiming`, a line per frame in `BLUEEDIT_TIMELOG`). It found the JIT compiling on the main thread while typing,
   so `TieredPGO` and quick JIT for loops are off (`BlueEdit.csproj`); the wrap layout and the LaTeX check are kept
-  between keys, so a key in a long Markdown file costs about what it does in plain text. Right after the first
+  between keys, so a key in a long Markdown file costs about what it does in plain text, and a plain file with no
+  blank lines is no longer laid out whole after each key (a key there 1.7 → 0.3 ms in the editor). Right after the first
   frame a scratch Markdown document is edited and drawn off screen (`App.WarmUp`), so the first key typed does not
   wait for its code to be compiled, and the spell checker is asked one nonsense word, so the first misspelled word
   typed does not pay for its first answer.
@@ -79,7 +80,11 @@ anything a library would give for free (wide characters, for one) has to be adde
   Ctrl+Backspace (what Windows Terminal sends). Characters outside the Basic Multilingual Plane arrive as `?` (the grid
   holds one UTF-16 unit per cell).
 - **Window size** is polled every 60 ms by its own thread. Windows consoles in VT-input mode send no resize events,
-  and polling also spares a SIGWINCH handler on Unix. The thread starts from the screen's size, not by asking the terminal
+  and polling also spares a SIGWINCH handler on Unix. Tried on 2 January 2027: `ENABLE_WINDOW_INPUT`, with
+  `WINDOW_BUFFER_SIZE_EVENT` records read by the input thread and the poll slowed to 500 ms. In a pseudo-console
+  (pywinpty, as under Windows Terminal) five resizes brought one record, with an old size (90x30 while the console
+  already gave 100x24), and none for the other four: every redraw came from the poll. Kept as it was; at 60 ms a
+  resize is drawn 30 ms late on average, which nobody sees while dragging a window edge. The thread starts from the screen's size, not by asking the terminal
   again: for four weeks it asked, so a change between creating the screen and starting (a pane split as the editor
   opened, `wt be a.txt ; split-pane`) was taken as the size all along, and the editor drew at the old width until the
   next resize (seen in Windows Terminal in Sandbox, 31 October 2026; a unit test failed on it before the fix).
@@ -206,8 +211,16 @@ Russian layout comments a line, the rest of the keys as before. **Not checked**:
 - Colours are 24-bit (`Style.Rgb`), or -1 for the terminal's own. Attributes: bold, underline, reverse, italic, dim.
 - `Resize` and `Invalidate` force a full repaint on the next flush.
 - **Scroll regions** (`UseScrollRegions`, setting `fastScroll`): when rows only moved, ask the terminal to move them
-  (scroll region + SU/SD) instead of resending them. Off by default: Windows Terminal showed lines out of place with
-  it, although the same output is right through ConPTY with a plain VT emulator.
+  (a scroll region, then IND/RI) instead of resending them. **On by default since 0.4.16.** It was turned off on 3
+  October 2026, when Windows Terminal showed lines out of place with it; the cause was ours, found on 2 January 2027:
+  the wide characters (below), counted then as one column, fixed six days later (#136). `tools/sandbox/start.ps1
+  -Scroll` plays the same keys twice in Windows Terminal 1.25 in Windows Sandbox, with `fastScroll` off (every row
+  resent: the reference) and on, over a Markdown note with colours, wrapped lines, CJK and emoji, and compares each
+  step's capture pixel by pixel (arrows one at a time and held, PgDn, a line wrapped and unwrapped, Enter, joins,
+  Ctrl+L, undo): the October build differs at 14 steps of 15 (trails of letters and pieces of emoji left where rows
+  moved, the status line garbled), this one at none. A settings file this editor wrote while it was off has
+  `"fastScroll": false` under the old comment: that is read as the old default and replaced (`Settings.Load`); a
+  false under any other comment stays.
 - **Wide characters** (`CharWidth`): East Asian wide and full-width characters and the BMP emoji shown as pictures
   by default (`⚫`, `⭐`, `✅`) take two terminal columns. Counted as one, they shifted the rest of their row by a
   column, and the diff never cleared that extra column: scrolling a Markdown note with `### ⚫ Unknown — Not Yet

@@ -2,7 +2,7 @@
 
 F9                 | The menu; Alt+F/E/S/V/O/T/B/W/P opens one, or click the top bar
 F1                 | This help: Up/Down pick a section, PgUp/PgDn scroll it, Esc closes
-Esc                | Cancels; opened from Far it also closes the file, as Far's editor does (Esc in the settings goes back to the text; setting "escapeQuits": "auto", true or false)
+Esc                | Cancels: a menu, a window, a selection. Opened from Far Manager, it also closes the file, as Far's own editor does
 Shift+F10          | Save all and quit (for git commit and other programs that wait)
 Ctrl+Q, F10        | Quit (asks to save changes)
 
@@ -164,6 +164,7 @@ Tools > Settings   | The usual settings as a list: Space or Left/Right changes, 
 View > Theme       | DOS blue, dark or light; single colours are set in the settings
 View > Clock       | The time at the right of the menu bar; again: the date and the time; again: off (remembered, setting clock)
 showTiming         | For developers, in settings.json: the status line shows how long the last key took to reach the screen and where the time went
+escapeQuits        | In settings.json: whether Esc, with nothing to cancel, also closes the file: "auto" (only when Far Manager opened the editor), true or false
 Interface language | Setting uiLanguage: auto, en or ru (menus, messages). Alt+Ф and Alt+A open the same menu, whatever the keyboard layout
 Tools > Terminal tab and font | BlueEdit's own Windows Terminal profile: a new tab from the terminal's ˅ menu, with the font and colours. Added at the first start there, seen after restarting the terminal; or a how-to
 Tools > Command be | Puts the editor's folder in your PATH (or takes it out): "be" then starts it in any new console

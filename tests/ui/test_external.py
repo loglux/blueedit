@@ -100,6 +100,26 @@ def test_a_file_that_cannot_be_written_says_so_and_the_editor_stays(editor, make
         os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
 
 
+def test_an_error_gives_the_terminal_back_says_so_and_keeps_the_unsaved_text(editor, make_file):
+    """An error nothing caught ends the editor (App.Run): the unsaved text is copied first, the terminal is given back
+    (the alternate screen left, the cursor shown), a line says where the text is, and the next start offers it."""
+    path = make_file("crash.txt", "saved line\n")
+    t = editor(path, env={"BLUEEDIT_TEST_CRASH_MS": "2500"})
+    t.send("UNSAVED ", 0.3)
+    assert wait_until(lambda: not t.p.isalive(), 10.0), "the editor did not stop"
+    out = "".join(d for _, d in t.chunks)
+    tail = out[out.rfind("\x1b[?1049h"):]
+    assert "\x1b[?1049l" in tail, "the alternate screen was not left"
+    assert "\x1b[?25h" in tail, "the cursor was not shown again"
+    assert "BlueEdit stopped on an error" in out and "the next start offers it back" in out
+    assert open(path, encoding="utf-8").read() == "saved line\n"  # the file itself was never touched
+    t2 = editor()
+    assert wait_until(lambda: t2.has_dialog("Recover")), t2.text()
+    assert "crash.txt" in t2.text()
+    t2.send("\r", 1.0)                                          # Recover
+    assert t2.body()[0].startswith("UNSAVED saved line") and "*" in t2.tabs()
+
+
 def test_unsaved_text_of_a_killed_editor_is_offered_at_the_next_start(editor, make_file):
     config = os.environ["BLUEEDIT_CONFIG_DIR"]
     os.makedirs(config, exist_ok=True)

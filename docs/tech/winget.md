@@ -14,7 +14,10 @@ waiting for a moderator on 17 December 2026, the same pull request was moved to 
 moderator asked for, below). **Merged on 31 December 2026 with 0.4.13**, the moderator's approval coming an hour
 before the 0.4.14 push to the branch; `winget show Loglux.BlueEdit` finds it. Releases after that go as update pull
 requests from a branch of their own off upstream `master` (0.4.14: microsoft/winget-pkgs#522764, opened 04:55, approved by a moderator and merged
-06:07 on 31 December 2026: an update took an hour, the new package seven weeks).
+06:07 on 31 December 2026: an update took an hour, the new package seven weeks; 0.4.15: #524066, opened 04:30 on 1 January
+2027, its validation stuck for a day, then approved by a moderator and merged 02:11 on 2 January). `@wingetbot run`
+in a request is for the repository's maintainers: from its author the bot answers "Commenter does not have
+sufficient privileges".
 Manifest schema 1.28, the one winget-pkgs' pull request template asks for.
 
 ## The manifests

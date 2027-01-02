@@ -113,7 +113,7 @@ def test_held_arrow_key_scrolls_without_falling_behind_in_code(editor, make_file
 
 
 def test_fast_scroll_moves_rows_in_the_terminal(editor, make_file):
-    """"fastScroll": true — the terminal moves the rows (off by default: Windows Terminal showed it wrongly)."""
+    """"fastScroll": true (the default) — the terminal moves the rows."""
     import os
     os.makedirs(os.environ["BLUEEDIT_CONFIG_DIR"], exist_ok=True)
     with open(os.path.join(os.environ["BLUEEDIT_CONFIG_DIR"], "settings.json"), "w", encoding="utf-8") as f:

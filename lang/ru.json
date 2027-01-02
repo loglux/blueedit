@@ -553,7 +553,7 @@
     "{0} answered: {1}": "{0} ответил: {1}",
     "Keep it as it is": "Сохранить так",
     "Fix it": "Исправить",
-    "an address and maybe a key: llama-server on the network, another service with OpenAI's API": "адрес и, если нужен, ключ: llama-server в сети, другой сервис с API как у OpenAI",
+    "llama-server on the network or any OpenAI-style API; a key if needed": "llama-server в сети или другой API как у OpenAI; ключ, если нужен",
     "Cloud service": "Облачный сервис",
     "OpenAI, Claude, Gemini, DeepSeek: with a key; the text leaves the computer": "OpenAI, Claude, Gemini, DeepSeek: по ключу; текст уходит с компьютера",
     "API key ({0}; env:NAME or file:PATH also do):": "Ключ API ({0}; подойдут и env:ИМЯ, file:ПУТЬ):",

@@ -84,16 +84,16 @@ if (-not $editor.HasExited) {
     Keys '{UP}{F7}' 'f7'
     Keys '{ESC}' 'after-f7'
     Keys '{F9}{RIGHT 5}' 'tools-menu'
-    Keys 'u' 'set-up-grammar'
-    Keys '{DOWN 5}{ENTER}' 'harper-chosen'                 # Harper: ~60 MB, the quickest
+    Keys 'i' 'set-up-grammar'                           # Grammar: install or connect (its letter; 'u' before #316)
+    Keys '{DOWN 6}{ENTER}' 'harper-chosen'                 # Harper, the seventh row: ~60 MB, the quickest
     foreach ($s in 1..12) { Start-Sleep 10; if ($editor.HasExited) { break } }
     Shot 'harper-after-2min'
     "Visual C++ runtime in System32 now: " + (Test-Path "$env:windir\System32\vcruntime140.dll")
     "next to harper-ls: " + ((Get-ChildItem "$env:LOCALAPPDATA\BlueEdit\harper" -ErrorAction SilentlyContinue).Name -join ", ")
     Keys '{END}' 'grammar-shown'                        # no typing: an edit would clear the marks until rechecked
     Keys '{F9}{RIGHT 5}' 'tools-menu-2'
-    Keys 'u' 'set-up-grammar-2'
-    Keys '{DOWN 4}{ENTER}' 'languagetool-chosen'          # LanguageTool: Java and ~530 MB
+    Keys 'i' 'set-up-grammar-2'
+    Keys '{DOWN 5}{ENTER}' 'languagetool-chosen'          # LanguageTool, the sixth row: Java and ~530 MB
     foreach ($s in 1..18) { Start-Sleep 10; if ($editor.HasExited) { break } }
     Shot 'languagetool-after-3min'
     Keys '{END}' 'languagetool-shown'

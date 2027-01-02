@@ -28,8 +28,9 @@ sealed class HunspellSpell : ISpellProvider
             else _missing.Add(tag);
         }
         if (_missing.Count > 0)
-            Error = "no Hunspell dictionary for " + string.Join(", ", _missing) + " in " + string.Join(", ", dirs)
-                + " (Tools > Get spelling dictionaries)";
+            // what to do first: the folders after it are long, and a status line cuts them (and it) off
+            Error = "no dictionary for " + string.Join(", ", _missing) + ": Tools > Get spelling dictionaries (looked in "
+                + string.Join(", ", dirs) + ")";
         if (found.Count == 0) { _lists = new(); return; }
         Languages = found.Select(f => f.Tag).ToList();
         // a thread of its own: queued on the thread pool, the load waited for a free thread past the tests' 10 s

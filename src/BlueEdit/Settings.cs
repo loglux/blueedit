@@ -40,8 +40,9 @@ sealed class Settings
     /// <summary>"windows" (default), "office" or "hunspell": who answers spelling questions (Hunspell always on
     /// Linux and macOS).</summary>
     public string SpellProvider { get; set; } = "windows";
-    /// <summary>Let the terminal move scrolled lines itself (much less output). Off: Windows Terminal showed it wrongly.</summary>
-    public bool FastScroll { get; set; }
+    /// <summary>Let the terminal move scrolled lines itself (much less output). On since 0.4.16: what Windows Terminal
+    /// showed wrongly was the wide characters counted as one column, fixed in #136 (docs/tech/tui.md).</summary>
+    public bool FastScroll { get; set; } = true;
     /// <summary>Shortcuts found by the key whatever the layout (#184): Windows key events, elsewhere the kitty protocol.</summary>
     public bool KeyEvents { get; set; } = true;
     /// <summary>For developers: the status line shows how long the last key took to reach the screen (BLUEEDIT_TIMING=1 too).</summary>
@@ -136,8 +137,26 @@ sealed class Settings
     {
         var s = new Settings();
         if (!File.Exists(path)) return (s, null);
-        try { return Parse(File.ReadAllText(path)); }
+        try { return Parse(TurnOnFastScroll(path, File.ReadAllText(path))); }
         catch (IOException ex) { return (s, ex.Message); }
+    }
+
+    // What this editor wrote for "fastScroll" while it was off by default: that false is the old default, not a
+    // choice (the key is in no menu), so it becomes the new default, comment and all. A false written by hand, under
+    // any other comment, stays.
+    const string OldFastScroll = "    // scrolling: let the terminal move the lines itself (far less output); experimental, Windows Terminal\n" +
+                                 "    // has shown it wrongly\n" +
+                                 "    \"fastScroll\": false,";
+    const string NewFastScrollComment = "    // scrolling: let the terminal move the lines itself (far less output); false: every moved line is sent again\n";
+
+    static string TurnOnFastScroll(string path, string text)
+    {
+        var old = text.Replace("\r\n", "\n", StringComparison.Ordinal);
+        if (!old.Contains(OldFastScroll, StringComparison.Ordinal)) return text;
+        var now = old.Replace(OldFastScroll, NewFastScrollComment + "    \"fastScroll\": true,", StringComparison.Ordinal);
+        if (text.Contains("\r\n", StringComparison.Ordinal)) now = now.Replace("\n", "\r\n", StringComparison.Ordinal);
+        try { File.WriteAllText(path, now); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        return now;
     }
 
     public static (Settings Settings, string? Error) Parse(string json)
@@ -416,8 +435,7 @@ sealed class Settings
         sb.Append("    // who checks: \"windows\" (instant), \"office\" (Microsoft Word's dictionaries, in the background) or\n");
         sb.Append("    // \"hunspell\" (LibreOffice dictionaries; always on Linux and macOS)\n");
         sb.Append(CultureInfo.InvariantCulture, $"    \"spellProvider\": \"{s.SpellProvider}\",\n\n");
-        sb.Append("    // scrolling: let the terminal move the lines itself (far less output); experimental, Windows Terminal\n");
-        sb.Append("    // has shown it wrongly\n");
+        sb.Append(NewFastScrollComment);
         sb.Append(CultureInfo.InvariantCulture, $"    \"fastScroll\": {Lower(s.FastScroll)},\n\n");
         sb.Append("    // shortcuts with punctuation and digits (Ctrl+/, Ctrl+1) found by the key in any keyboard layout: on Windows\n");
         sb.Append("    // keys read as key events, elsewhere the kitty keyboard protocol where the terminal has it; false: keys read\n");

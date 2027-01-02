@@ -555,7 +555,7 @@
     "{0} answered: {1}": "",
     "Keep it as it is": "",
     "Fix it": "",
-    "an address and maybe a key: llama-server on the network, another service with OpenAI's API": "",
+    "llama-server on the network or any OpenAI-style API; a key if needed": "",
     "Cloud service": "",
     "OpenAI, Claude, Gemini, DeepSeek: with a key; the text leaves the computer": "",
     "API key ({0}; env:NAME or file:PATH also do):": "",

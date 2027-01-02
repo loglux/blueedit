@@ -13,11 +13,16 @@
   Darwin note (tools/screenshots/samples/darwin) and a portable Windows Terminal (downloaded once from its GitHub
   release, its SHA-256 checked) go in; the captures, cut to the window, are copied to docs/screenshots.
 
+  -Scroll: this build and the same portable Windows Terminal (scroll.ps1): the same keys with "fastScroll" off and
+  on, each step captured and the two compared pixel by pixel; differences.txt and the pictures stay in the output
+  folder.
+
 .EXAMPLE
   .\tools\sandbox\start.ps1
 #>
 param([int]$TimeoutMinutes = 30, [switch]$Newcomer, [switch]$Dialogs, [switch]$Installer, [switch]$Images,
-    [string]$Setup)    # with -Installer: this installer (a release's, downloaded) instead of one built from here
+    [switch]$Scroll, [string]$Setup,
+    [string]$Exe)      # with -Scroll: this be.exe (an older build, to compare) instead of this one    # with -Installer: this installer (a release's, downloaded) instead of one built from here
 $ErrorActionPreference = 'Stop'
 $repoTools = Split-Path $PSScriptRoot
 $work = Join-Path ([IO.Path]::GetTempPath()) 'blueedit-sandbox'
@@ -32,9 +37,9 @@ if (Get-Command wsb -ErrorAction SilentlyContinue) { if (wsb list) { throw 'a sa
 
 $release = Join-Path $work 'release'
 $inside = 'inside.ps1'
-if ($Newcomer -or $Dialogs -or $Installer -or $Images) {
+if ($Newcomer -or $Dialogs -or $Installer -or $Images -or $Scroll) {
     # the zip as the release workflow makes it: be.exe and the setup scripts
-    $inside = if ($Dialogs) { 'dialogs.ps1' } elseif ($Installer) { 'installer.ps1' } elseif ($Images) { 'images.ps1' } else { 'newcomer.ps1' }
+    $inside = if ($Dialogs) { 'dialogs.ps1' } elseif ($Installer) { 'installer.ps1' } elseif ($Images) { 'images.ps1' } elseif ($Scroll) { 'scroll.ps1' } else { 'newcomer.ps1' }
     $repo = Split-Path $repoTools
     $build = Join-Path $work 'build'
     foreach ($d in $release, $build) { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
@@ -49,12 +54,15 @@ if ($Newcomer -or $Dialogs -or $Installer -or $Images) {
     # the installer as the release workflow makes it (tools/installer)
     if ($Installer -and $Setup) { Copy-Item $Setup $release }
     elseif ($Installer) { & (Join-Path $repoTools 'installer\build.ps1') -Source $build -Output $release | Out-Null }
+    if ($Scroll) { Copy-Item $(if ($Exe) { $Exe } else { Join-Path $build 'be.exe' }) (Join-Path $release 'be.exe') }     # scroll.ps1 writes its note and settings
     if ($Images) {
         Copy-Item (Join-Path $build 'be.exe') $release
         dotnet publish (Join-Path $repo 'src\MathImages') -c Release -r win-x64 --self-contained false -o (Join-Path $release 'mathimages') -nologo -v q
         if ($LASTEXITCODE) { throw 'the module did not build' }
         Copy-Item (Join-Path $repoTools 'screenshots\samples\darwin\*') $release
         '{ "fontSetup": "hint", "markdownView": "reading" }' | Set-Content (Join-Path $release 'settings.json') -Encoding ascii
+    }
+    if ($Images -or $Scroll) {
         # Windows Terminal, portable (Windows Sandbox has none): its release zip, kept beside the work folder
         $wtVersion = '1.25.2733.0'
         $wtZip = Join-Path ([IO.Path]::GetTempPath()) "WindowsTerminal_${wtVersion}_x64.zip"

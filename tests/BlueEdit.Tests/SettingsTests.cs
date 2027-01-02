@@ -23,6 +23,32 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Fast_scroll_is_on_by_default_and_the_old_written_default_turns_on()
+    {
+        Assert.True(new Settings().FastScroll);
+        // a file this editor wrote while it was off by default: the value and its old comment are replaced
+        foreach (var nl in new[] { "\n", "\r\n" })
+        {
+            File.WriteAllText(FilePath, "{" + nl + "    \"tabSize\": 2," + nl + nl +
+                "    // scrolling: let the terminal move the lines itself (far less output); experimental, Windows Terminal" + nl +
+                "    // has shown it wrongly" + nl + "    \"fastScroll\": false," + nl + nl + "    \"clock\": \"off\"" + nl + "}" + nl);
+            var (s, error) = Settings.Load(FilePath);
+            Assert.Null(error);
+            Assert.True(s.FastScroll);
+            Assert.Equal(2, s.TabSize);
+            var text = File.ReadAllText(FilePath);
+            Assert.Contains("\"fastScroll\": true,", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("shown it wrongly", text, StringComparison.Ordinal);
+            Assert.Equal(nl == "\r\n", text.Contains('\r', StringComparison.Ordinal));   // its line endings kept
+            Assert.True(Settings.Load(FilePath).Settings.FastScroll);
+        }
+        // false written by hand stays false
+        File.WriteAllText(FilePath, "{ \"fastScroll\": false }");
+        Assert.False(Settings.Load(FilePath).Settings.FastScroll);
+        Assert.Equal("{ \"fastScroll\": false }", File.ReadAllText(FilePath));
+    }
+
+    [Fact]
     public void Template_reads_back_to_the_same_values()
     {
         var original = new Settings

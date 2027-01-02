@@ -206,6 +206,9 @@ sealed partial class App : IDisposable
         if (firstRun) app.Post(Welcome);
         // posted work runs before the first frame: the warm-up goes a little after it
         Task.Delay(50).ContinueWith(_ => app.Post(WarmUp), TaskScheduler.Default);
+        // for the UI test of what an error leaves behind (test_external.py): an error in the loop after so many ms
+        if (int.TryParse(Environment.GetEnvironmentVariable("BLUEEDIT_TEST_CRASH_MS"), out int crashMs) && crashMs > 0)
+            Task.Delay(crashMs).ContinueWith(_ => app.Post(() => throw new InvalidOperationException("BLUEEDIT_TEST_CRASH_MS")), TaskScheduler.Default);
         try { app.Run(); }
         catch (Exception) when (settings.AutoRecoverSeconds > 0)
         {

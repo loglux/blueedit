@@ -147,8 +147,11 @@ public sealed class EditorTests : IDisposable
         }
     }
 
-    [Fact]
-    public void After_any_edit_the_kept_layout_is_a_whole_layout()
+    [Theory]
+    [InlineData("kept.md", false)]
+    [InlineData("kept.md", true)]      // Markdown's source view: nothing hidden, a line laid out by itself
+    [InlineData("kept.txt", false)]
+    public void After_any_edit_the_kept_layout_is_a_whole_layout(string name, bool source)
     {
         // tables, display formulas, fences, lists and long lines, edited at random in the live preview: the lines laid
         // out again after each edit (and their runs) give what a whole layout gives
@@ -160,7 +163,9 @@ public sealed class EditorTests : IDisposable
         ];
         var rnd = new Random(11);
         var text = string.Join("\n", Enumerable.Range(0, 80).Select(_ => pieces[rnd.Next(pieces.Length)])) + "\n";
-        var e = Open("kept.md", text);
+        var e = Open(name, text);
+        if (!e.WrapOn) e.ToggleSoftWrap();
+        if (source) e.SetView(MdView.Source);
         e.SetArea(new Tui.Rect(0, 0, 50, 15));
         var screen = new Tui.Screen(50, 15);
         e.Draw(screen);

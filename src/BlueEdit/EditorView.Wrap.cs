@@ -42,7 +42,20 @@ partial class EditorView
             row += _segs[i].Length;
         }
         _rowOf[n] = row; _layoutCap = cap;
-        _layoutFrom = (Lines.ToArray(), _states, _segs, _hangs, cap, Row);
+        _layoutFrom = (LinesNow(), _states, _segs, _hangs, cap, Row);
+    }
+
+    // The lines as they are now, for comparing after the next edit: the copy the highlighting states kept, when it is
+    // still these lines (one copy of the document per edit, not two).
+    string[] LinesNow()
+    {
+        if (_statesFrom is { } f && f.Lines.Length == Lines.Count)
+        {
+            int i = 0;
+            while (i < Lines.Count && ReferenceEquals(Lines[i], f.Lines[i])) i++;
+            if (i == Lines.Count) return f.Lines;
+        }
+        return Lines.ToArray();
     }
 
     // For each line, the line of the last layout whose rows it can keep, or -1 to lay it out again. Laid out again:
@@ -50,7 +63,9 @@ partial class EditorView
     // highlighting state changed, the caret's old and new lines (markup shown there), and around all of them the
     // whole run of lines they belong to: up and down to a blank line outside any block, so a table, a display
     // formula or a paragraph is laid out as one (a line's picture depends on its neighbours there). Measured: a
-    // whole layout of a 2,000-line Markdown file was most of a key's work (docs/tech/tui.md).
+    // whole layout of a 2,000-line Markdown file was most of a key's work (docs/tech/tui.md). The runs only where
+    // markup is hidden: elsewhere (plain text, code, Markdown's source view) a line's rows are its own text's, and
+    // spreading to the next blank line laid out a whole file without blank lines after every key.
     int[]? KeptLayout(int cap)
     {
         if (_layoutFrom is not { } f || f.Cap != cap) return null;
@@ -66,6 +81,7 @@ partial class EditorView
         int oldRow = f.Row < first ? f.Row : f.Row >= m - same ? f.Row - m + n : -1;
         if (oldRow >= 0 && oldRow < n) kept[oldRow] = -1;
         if (Row < n) kept[Row] = -1;
+        if (!Concealing) return kept;
         // spread over each run
         var spread = (int[])kept.Clone();
         for (int i = 0; i < n; i++)
@@ -82,14 +98,17 @@ partial class EditorView
 
     void LayoutLine(int li, int cap)
     {
-        if (DispFor(li) is { RowWidth: > 0 } picture)
+        var disp = DispFor(li);
+        if (disp is { RowWidth: > 0 })
         {
             // a laid-out formula: one row of its picture per visual row
             _hangs[li] = 0;
-            _segs![li] = Enumerable.Range(0, Math.Max(1, picture.Text.Length / picture.RowWidth)).Select(k => k * picture.RowWidth).ToArray();
+            var rows = new int[Math.Max(1, disp.Text.Length / disp.RowWidth)];
+            for (int k = 0; k < rows.Length; k++) rows[k] = k * disp.RowWidth;
+            _segs![li] = rows;
             return;
         }
-        var text = TextForLayout(li);
+        var text = disp?.Text ?? Lines[li];
         int hang = HangFor(text, cap);
         _hangs[li] = hang;
         _segs![li] = Break(text, cap, hang);

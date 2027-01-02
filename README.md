@@ -239,7 +239,7 @@ The file lives in `%APPDATA%\blueedit\` (on Linux `~/.config/blueedit/`) and exp
 | `images` | `true` | a Markdown line that is only an image (`![alt](path)`, `![[name.png]]`) shows the picture, with the same module and terminal (**View → Images**; docs/formula-pictures.md#images) |
 | `styleFocus` | all but informal words | what **Ctrl+F7** looks for: officialese, wordiness, repetition, informal words in academic writing (**Tools → Style options…**) |
 | `lsp`, `languageServers`, `formatters` | `true`, `{}`, `{}` | language servers for code, your own servers by language, formatters by language ([docs/lsp.md](docs/lsp.md)) |
-| `fastScroll` | `false` | let the terminal move scrolled lines itself (much less output); experimental, Windows Terminal has shown it wrongly |
+| `fastScroll` | `true` | let the terminal move scrolled lines itself (much less output); `false`: every moved line is sent again |
 | `showTiming` | `false` | for developers: the status line shows how long the last key took to reach the screen and where the time went (`BLUEEDIT_TIMING=1` does the same) |
 | `colors` | `{}` | overrides, e.g. `{ "keyword": "#ffcc00", "background": "#101820" }` |
 | `fontSetup`, `font`, `fontSize` | `"auto"`, `"Cascadia Mono"`, `12` | the Windows Terminal profile and its font, [see below](#a-tab-in-windows-terminal-and-the-terminal-font) |

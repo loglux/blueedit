@@ -120,15 +120,15 @@ def walk(release: Path, out: Path, image: str, languagetool: bool, lang: str) ->
         installed(lambda: "downloaded" in t.text(), 12, "dictionaries-after")
         say("hunspell folder: " + inside("ls ~/.local/share/BlueEdit/hunspell 2>&1"))
         keys(F9 + RIGHT * 5, "tools-menu-2")
-        keys("u", "set-up-grammar")
-        keys(DOWN * 5 + ENTER, "harper-chosen", 2)
+        keys("i", "set-up-grammar")                       # Grammar: install or connect (its letter; "u" before #316)
+        keys(DOWN * 6 + ENTER, "harper-chosen", 2)        # Harper, the seventh row
         installed(lambda: "GRAMMAR" in t.status(), 24, "harper-after")
         say("harper folder: " + inside("ls -la ~/.local/share/BlueEdit/harper 2>&1"))
         keys(UP + END, "harper-shown", 6)                 # End: no typing, an edit would clear the marks
         if languagetool:
             keys(F9 + RIGHT * 5, "tools-menu-3")
-            keys("u", "set-up-grammar-2")
-            keys(DOWN * 4 + ENTER, "languagetool-chosen", 2)
+            keys("i", "set-up-grammar-2")
+            keys(DOWN * 5 + ENTER, "languagetool-chosen", 2)   # LanguageTool, the sixth row
             installed(lambda: "GRAMMAR LT" in t.status(), 60, "languagetool-after")
             keys(END, "languagetool-shown", 15)
         say("still running: " + str(t.alive()))

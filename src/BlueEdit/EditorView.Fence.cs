@@ -16,9 +16,9 @@ partial class EditorView
         if (ReferenceEquals(_fenceFor, _states)) return;
         _fenceFor = _states;
         int n = Lines.Count;
+        if (!IsMarkdown) { _fenceLang = Array.Empty<Lang?>(); _fenceState = Array.Empty<int>(); return; }   // every look-up checks the length
         _fenceLang = new Lang?[n];
         _fenceState = new int[n];
-        if (!IsMarkdown) return;
         int fenceBlock = Array.FindIndex(_lang!.Blocks, b => b.Start == "```") + 1;   // state value inside ``` blocks
         Lang? current = null;
         int inner = 0;
